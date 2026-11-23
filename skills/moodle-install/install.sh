@@ -56,6 +56,8 @@ env="$ROOT/${newname:-${envname:-$ver}}"
 compose="$env/docker-compose.yml"
 
 refuse() { echo "refused: $1" >&2; exit 3; }
+# Present while an install has not finished: running the same command again resumes it.
+pending="$env/.install-incomplete"
 # The Vass work site (moodle-envs/4.5, moodle-envs/vass*, projects moodle45/vass*) is never touched, whatever the flags.
 guard() {
     local h p
@@ -67,25 +69,30 @@ guard() {
                 refuse "$p is the Vass work site" ;; esac
         done
     done
+    if [ -e "$pending" ]; then echo "== resuming the unfinished install at $env"; return; fi
     [ ! -e "$env" ] || refuse "$env already exists; pick a fresh one with --new-name <x>"
     projects="$(docker compose ls -a -q)"
     case $'\n'"$projects"$'\n' in *$'\n'"$name"$'\n'*) refuse "compose project $name already exists; pick a fresh one with --new-name <x>" ;; esac
 }
 guard
+mkdir -p "$env" && touch "$pending"
 # Unset dev passwords: reuse the env's existing DB password, else generate one for this env.
 [ -z "$DBPASS" ] && [ -f "$compose" ] && DBPASS="$(sed -n '/.*_PASSWORD: "\(.*\)"/{s//\1/p;q}' "$compose")"
 [ -z "$DBPASS" ] && DBPASS="$(openssl rand -hex 8)"
 [ -z "$ADMINPASS" ] && ADMINPASS="Dev1-$(openssl rand -hex 4)!"
-# pick <port>: with --name, the next port not listening, not in any env's compose file and not the default env's own.
+# pick <port> [inner]: with --name, the port a resumed env publishes for <inner>, else the next port not listening,
+# not in any env's compose file and not the default env's own.
 pick() {
     local p="$1" used
     [ -z "$envname" ] && { echo "$p"; return; }
+    used="$(grep -oE "127\.0\.0\.1:[0-9]+:${2:-none}\"" "$compose" 2>/dev/null | cut -d: -f2)" || true
+    [ -n "$used" ] && { echo "$used"; return; }
     used="$(cat "$ROOT"/*/docker-compose.yml 2>/dev/null | grep -oE '[0-9]+:[0-9]+"?\s*$' | cut -d: -f1
         ss -Hltn | awk '{print $4}' | sed 's/.*://')"
     while { [ "$p" = "$1" ] && [ -e "$ROOT/$ver" ]; } || grep -qx "$p" <<<"$used"; do p=$((p + 1)); done
     echo "$p"
 }
-webport="$(pick "80$mm")"
+webport="$(pick "80$mm" 80)"
 # The shared nginx routes only moodle<MM>.localhost, so a --name env is served on its own port.
 wwwroot="http://$name.localhost"; [ -z "$envname" ] || wwwroot="http://localhost:$webport"
 [ -z "$host" ] || wwwroot="http://$host:$webport"
@@ -98,9 +105,9 @@ code="${src:-$env/www}"
 mount="${src:-./www}"
 case "$ver" in 5.1|5.2|5.3) web="public/"; docroot="/var/www/html/public" ;; *) web=""; docroot="/var/www/html" ;; esac
 if [ "$dbtype" = pgsql ]; then
-    dbimage="postgres:$pg"; dbport="$(pick "54$mm")"; dbinner=5432; cfgdbtype=pgsql; dbextra=""
+    dbimage="postgres:$pg"; dbport="$(pick "54$mm" 5432)"; dbinner=5432; cfgdbtype=pgsql; dbextra=""
 else
-    dbimage="mysql:$my"; dbport="$(pick "33$mm")"; dbinner=3306; cfgdbtype=mysqli; dbextra=", 'dbcollation' => 'utf8mb4_bin'"
+    dbimage="mysql:$my"; dbport="$(pick "33$mm" 3306)"; dbinner=3306; cfgdbtype=mysqli; dbextra=", 'dbcollation' => 'utf8mb4_bin'"
 fi
 
 echo "== shared stack (mailhog + selenium)"
@@ -194,7 +201,8 @@ else
 fi
 wwwrootcfg="\$CFG->wwwroot   = '$wwwroot';
 $tlsnote
-if (!empty(\$_SERVER['HTTP_HOST'])) {
+// Behat's host ($name) keeps it too, so behat_wwwroot differs from wwwroot.
+if (!empty(\$_SERVER['HTTP_HOST']) && \$_SERVER['HTTP_HOST'] !== '$name') {
     if (!empty(\$_SERVER['HTTP_X_FORWARDED_PROTO']) && \$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
         \$CFG->wwwroot = 'https://' . \$_SERVER['HTTP_HOST'];
         \$CFG->sslproxy = true;
@@ -271,7 +279,11 @@ if [ ! -e "$code/vendor/bin/phpunit" ]; then
                 php composer.phar.tmp --version >/dev/null 2>&1 && mv composer.phar.tmp composer.phar ||
                 { rm -f composer.phar.tmp; echo "composer.phar download failed" >&2; exit 1; }
         }
-        php composer.phar install --no-interaction'
+        for try in 1 2 3; do
+            php composer.phar install --no-interaction && exit 0
+            [ "$try" = 3 ] || { echo "composer install failed, retry $try/2 in 20 s" >&2; sleep 20; }
+        done
+        echo "composer install failed 3 times; run the same command again to resume" >&2; exit 1'
 fi
 
 if [ "$init_phpunit$init_behat" != 00 ]; then
@@ -296,6 +308,7 @@ hint="            Browsers resolve *.localhost automatically. From curl/CLI (or 
             use  curl -H 'Host: $name.localhost' http://localhost/  or add '127.0.0.1 $name.localhost' to your hosts file.
 "
 [ -z "$envname" ] || hint=""
+rm -f "$pending"
 cat <<EOF
 
 == ready: Moodle $ver ($name)

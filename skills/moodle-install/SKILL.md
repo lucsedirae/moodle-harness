@@ -6,7 +6,7 @@ description: Create a Moodle 4.1-5.3 Docker dev env (app + DB in ~/moodle-envs/<
 # Install a Moodle environment
 
 Run the installer with the user's arguments and relay its final summary (site URL, admin login,
-containers, ports). It refuses (exit 3) an env dir or compose project that already exists; `--new-name <x>` makes a fresh dir and project `<x>`. It never acts on `~/moodle-envs/4.5`, `~/moodle-envs/vass*` or projects `moodle45`/`vass*` (the Vass work site), whatever the flags.
+containers, ports). It refuses (exit 3) an env dir or compose project that already exists; `--new-name <x>` makes a fresh dir and project `<x>`. An install that stopped part way (`<env>/.install-incomplete` left, e.g. composer failing 3 tries 20 s apart) resumes when the same command runs again, keeping its ports, compose file and config. It never acts on `~/moodle-envs/4.5`, `~/moodle-envs/vass*` or projects `moodle45`/`vass*` (the Vass work site), whatever the flags.
 
 ```bash
 ~/.claude/skills/moodle-install/install.sh $ARGUMENTS
