@@ -96,6 +96,7 @@ install.sh                    # copy the above into ~/.claude (backs up differin
 sync.sh                       # update this repo copy from the live ~/.claude harness
 tests/run.sh [-j N]           # every harness test, N files at a time (default 4; "# harness: serial" runs alone), one line each in file order (rc, seconds), slowest 5 and total last; live Docker parts only with MOODLE_HARNESS_LIVE=1 (-j 1)
 tests/no-machine-values.test.sh   # fails if this machine's hosts, IPs, paths or dev passwords reach the repo (values from ~/.config/pc-harness)
+tests/no-protected-name.test.sh   # fails if a tracked file's content or path names a protected project (names from ~/.config/pc-harness)
 ```
 
 ## Install on a new machine
