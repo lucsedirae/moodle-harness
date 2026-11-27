@@ -4,6 +4,7 @@ conf="${HARNESS_CONFIG:-$HOME/.config/pc-harness/config.env}"
 names() { [ -r "$conf" ] || return 0; (set +u; unset PROTECTED_PROJECTS; . "$conf" >/dev/null 2>&1; printf '%s\n' ${PROTECTED_PROJECTS:-}) | tr '[:upper:]' '[:lower:]'; }
 case "${1:-}" in
   names) names ;;
+  -h|--help) echo "usage: mprotected names | has <value>..."; exit 0 ;;
   has) shift; for n in $(names); do for v in "$@"; do case "${v,,}" in *"$n"*) exit 0 ;; esac; done; done; exit 1 ;;
   *) echo "usage: mprotected names | has <value>..." >&2; exit 2 ;;
 esac

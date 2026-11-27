@@ -20,5 +20,6 @@ check "$(mp "$T/none.env" names)" rc=0 "no config file: names prints nothing, rc
 check "$(mp "$T/none.env" has acme)" rc=1 "no config file: has is rc 1"
 check "$(PROTECTED_PROJECTS=acme mp "$T/empty.env" has acme)" rc=1 "an exported PROTECTED_PROJECTS is ignored"
 check "$(mp "$T/two.env")" rc=2 "no argument: rc 2"
+check "$(mp "$T/two.env" --help)" $'usage: mprotected names | has <value>...\nrc=0' "--help: usage on stdout, rc 0"
 
 exit $bad
