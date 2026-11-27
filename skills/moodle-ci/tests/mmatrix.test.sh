@@ -4,7 +4,8 @@ set -uo pipefail
 D="$(cd "$(dirname "$0")/.." && pwd)/scripts"
 T="$(mktemp -d "${TMPDIR:-/tmp}/mmatrix-test-XXXX")"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/scripts" "$T/src/t768fix" "$T/tmp"
-cp "$D/mmatrix" "$D/mfixture" "$D/mlog" "$D/mci-workflow" "$T/scripts/"
+cp "$D/mmatrix" "$D/mfixture" "$D/mlog" "$D/mci-workflow" "$D/mprotected" "$T/scripts/"
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 printf "<?php\n\$plugin->component = 'local_t768fix';\n\$plugin->version = 2026102000;\n\$plugin->requires = 2025100600;\n" \
     > "$T/src/t768fix/version.php"
 mkenv() {
@@ -12,14 +13,14 @@ mkenv() {
     mkdir -p "$w/vendor" "$w/public/local" "$T/state/$1"; touch "$w/config.php"
     printf "<?php\n\$version  = %s.00;\n\$branch   = '%s';\n" "$2" "$3" > "$w/public/version.php"
 }
-for v in 5.0:2025041400:500 5.1:2025100600:501 5.2:2026042004:502 5.3:2026100500:503 4.5:2024100700:405 vass:2024100700:405; do
+for v in 5.0:2025041400:500 5.1:2025100600:501 5.2:2026042004:502 5.3:2026100500:503 4.5:2024100700:405 acme:2024100700:405; do
     IFS=: read -r e n b <<<"$v"; mkenv "$e" "$n" "$b"
 done
 cat > "$T/bin/docker" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$T/calls"
 case "\$1" in
-    ps) printf 'm%s\n' 5.1 5.2 5.3 4.5 vass \${FAKE_UP:-}; exit 0 ;;
+    ps) printf 'm%s\n' 5.1 5.2 5.3 4.5 acme \${FAKE_UP:-}; exit 0 ;;
     inspect) printf '%s\t%s\n' "$T/envs/\${4#m}/www" /var/www/html; exit 0 ;;
 esac
 e="\${2#m}"; S="$T/state/\$e"; L="$T/envs/\$e/www/public/local"
@@ -54,7 +55,7 @@ check() { if [ "$1" = "$2" ]; then echo "PASS $3"; else echo "FAIL $3 (got $1)";
 row() { awk -v e="$1" '$1 == e { print $2, $3 }' "$T/out"; }
 left() { ls "$T"/envs/*/www/public/local "$T"/state/* 2>/dev/null | grep -c t768fix; }
 
-"$M" "$P" --envs 5.2,vass >/dev/null 2>&1; check $? 3 "refuses vass in --envs"
+"$M" "$P" --envs 5.2,acme >/dev/null 2>&1; check $? 3 "refuses acme in --envs"
 "$M" "$P" --envs 4.5 >/dev/null 2>&1; check $? 3 "refuses 4.5 in --envs"
 check "$([ -e "$T/calls" ] && echo called || echo none)" none "refusals never call docker"
 
@@ -71,8 +72,8 @@ check "$(grep -c "red; logs $LH\$" "$T/out")" 1 "summary points at the log home"
 check "$(find "$T/tmp" -name 'mmatrix-*' | wc -l)" 0 "no mmatrix dir in TMPDIR"
 
 : > "$T/calls"; "$M" "$P" > "$T/out" 2>&1
-check "$(awk 'NR > 1 && $1 ~ /^[0-9]/ { print $1 }' "$T/out" | grep -v mmatrix | tr '\n' ' ')" "5.1 5.2 5.3 " "default: running envs, 4.5/vass excluded"
-check "$(grep -cE 'exec m(4\.5|vass) ' "$T/calls")" 0 "default run never execs into 4.5/vass"
+check "$(awk 'NR > 1 && $1 ~ /^[0-9]/ { print $1 }' "$T/out" | grep -v mmatrix | tr '\n' ' ')" "5.1 5.2 5.3 " "default: running envs, 4.5/acme excluded"
+check "$(grep -cE 'exec m(4\.5|acme) ' "$T/calls")" 0 "default run never execs into 4.5/acme"
 
 Q="$T/src/plan"; mkdir -p "$Q"
 printf "<?php\n\$plugin->component = 'local_t768fix';\n\$plugin->requires = 2024100700;\n\$plugin->supported = [405, 503];\n" > "$Q/version.php"
@@ -84,14 +85,14 @@ check "$(awk '$1 == "5.2" { print $2 }' "$T/out")" 8.3 "plan: PHP floor from mci
 check "$(prow 4.5)" "refused - - no env: CI only via mci-workflow" "plan: 4.5 refused"
 check "$(prow 5.0)" "${T}/envs/5.0 down - start env" "plan: down env says start, never-run env has no seconds"
 check "$(prow 5.2)" "${T}/envs/5.2 up 3 run" "plan: running env says run with last mci quick seconds"
-check "$(wc -l < "$T/mci-calls") $(ls "$LH" | wc -l) $(grep -cE 'exec m(4\.5|vass) |upgrade.php' "$T/calls")" "$n0 0" "plan runs nothing, no log, no 4.5/vass probe"
+check "$(wc -l < "$T/mci-calls") $(ls "$LH" | wc -l) $(grep -cE 'exec m(4\.5|acme) |upgrade.php' "$T/calls")" "$n0 0" "plan runs nothing, no log, no 4.5/acme probe"
 mv "$T/envs/5.0" "$T/off-5.0"; "$M" "$Q" --plan > "$T/out" 2>&1
 check "$(prow 5.0)" "none - - no env: CI only via mci-workflow" "plan: missing env is CI only"
 mv "$T/off-5.0" "$T/envs/5.0"
 mkenv lts45 2024100700 405; mkenv x51 2025100600 504; : > "$T/calls"; "$M" "$Q" --plan > "$T/out" 2>&1
-check "$(prow 4.5)" "${T}/envs/lts45 down - start env" "plan: 4.5 row takes the env whose \$branch is 405 (lts45), never 4.5/vass"
+check "$(prow 4.5)" "${T}/envs/lts45 down - start env" "plan: 4.5 row takes the env whose \$branch is 405 (lts45), never 4.5/acme"
 check "$(prow 5.1)" "${T}/envs/5.1 up 3 run" "plan: a dir name never sets the branch (x51 has \$branch 504)"
-check "$(grep -cE 'exec m(4\.5|vass) |upgrade.php' "$T/calls")" 0 "plan: no exec into 4.5/vass"
+check "$(grep -cE 'exec m(4\.5|acme) |upgrade.php' "$T/calls")" 0 "plan: no exec into 4.5/acme"
 FAKE_UP=lts45 env -u MFIXTURE_ALLOW "$M" "$Q" --envs lts45 > "$T/out" 2>&1
 check "$?:$(row lts45)" "0:0 0" "default MFIXTURE_ALLOW runs the --name lts45 env"
 rm -rf "$T/envs/lts45" "$T/envs/x51"
@@ -126,4 +127,7 @@ MCI_SLEEP=5 "$M" "$P" --envs 5.2 > "$T/out" 2>&1 & mp=$!
 for _ in $(seq 50); do [ -e "$T/started" ] && break; sleep 0.1; done
 kill -TERM "$mp"; wait "$mp"; check $? 130 "TERM exits 130"
 check "$(left)" 0 "fixture removed on TERM"
+printf '#!/bin/sh\nexit 1\n' > "$T/scripts/mprotected"; : > "$T/calls"
+"$M" "$P" --envs 5.2 >/dev/null 2>&1; check $? 3 "failing mprotected: refuses rc 3"
+check "$(wc -c < "$T/calls")" 0 "failing mprotected never calls docker"
 exit $bad

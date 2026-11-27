@@ -9,9 +9,9 @@ usage: mupgrade [plugin-dir]   (default: $PWD; walks up to version.php with $plu
   www-data) in the container mexec finds, then reads config_plugins.version back through mdb and
   prints "<component> <old> -> <new>". A changed version prints a phpunit-init-stale hint;
   init is never run.
-  Vass paths (*vass*, moodle-envs/4.5*) are refused.
+  Work project paths (a PROTECTED_PROJECTS name, via mprotected) and moodle-envs/4.5* are refused.
 Exit: 0 DB version == version.php; 1 upgrade.php/purge failed or DB version differs;
-      2 usage, Vass path, no plugin, no container, read-back failed.
+      2 usage, refused path, no plugin, no container, read-back failed.
 EOF
 }
 
@@ -20,8 +20,11 @@ die() { echo "mupgrade: $2" >&2; exit "$1"; }
 case "${1:-}" in -h|--help) usage; exit 0 ;; -*) usage >&2; exit 2 ;; esac
 [ $# -le 1 ] || { usage >&2; exit 2; }
 
+PNAMES="$("$here/mprotected" names)" || die 2 "mprotected failed: refusing"
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
 start="$(realpath -m "${1:-$PWD}")"
-case "${start,,}" in *vass*|*/moodle-envs/4.5*) die 2 "refused Vass path $start (never touched)" ;; esac
+named "$start" && die 2 "refused work project path $start (never touched)"
+case "${start,,}" in */moodle-envs/4.5*) die 2 "refused work project path $start (never touched)" ;; esac
 plugin="$start"
 while [ "$plugin" != / ] && ! grep -qs '\$plugin->component' "$plugin/version.php"; do plugin="$(dirname "$plugin")"; done
 [ "$plugin" != / ] || die 2 "no version.php with \$plugin->component above $start"

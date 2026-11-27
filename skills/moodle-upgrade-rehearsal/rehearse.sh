@@ -16,10 +16,15 @@ cmd="${1:-}"; shift || true
 [ "${1:-}" = --out ] && OUT="$2"
 
 guard() {
-    local real; real="$(realpath -m "$R")"
-    case "$real" in "$HOME/moodle-envs/4.5"|"$HOME/moodle-envs/vass"*|"$HOME/moodle-envs/5."*|"$HOME/moodle-envs/shared")
+    local real names n; real="$(realpath -m "$R")"
+    names="$("$(dirname "$(realpath "$0")")/../moodle-ci/scripts/mprotected" names)" || { echo "refused: mprotected failed" >&2; exit 1; }
+    case "$real" in "$HOME/moodle-envs/4.5"|"$HOME/moodle-envs/5."*|"$HOME/moodle-envs/shared")
         echo "refused: $real is a real env" >&2; exit 1 ;; esac
-    case "$P" in moodle4[0-9]|moodle5[0-9]|moodle-shared|vass*) echo "refused: project $P is a real env" >&2; exit 1 ;; esac
+    case "$P" in moodle4[0-9]|moodle5[0-9]|moodle-shared) echo "refused: project $P is a real env" >&2; exit 1 ;; esac
+    for n in $names; do
+        case "${real,,}" in *"$n"*) echo "refused: $real is a real env" >&2; exit 1 ;; esac
+        case "${P,,}" in *"$n"*) echo "refused: project $P is a real env" >&2; exit 1 ;; esac
+    done
 }
 dc() { docker compose -p "$P" --project-directory "$R" -f "$R/docker-compose.yml" "$@"; }
 app() { dc exec -T app "$@"; }

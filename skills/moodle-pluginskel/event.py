@@ -292,7 +292,7 @@ def main():
                         "require_capability() or else require_login() and after the $context/$objectid the trigger uses "
                         "(refused when the page never sets them); alone it wires an existing event class")
     parser.add_argument("--core", help="Moodle code root to check --observe and read its crud, edulevel and context "
-                        "(default: msrc tree of $plugin->requires, else newest non-Vass ~/moodle-envs)")
+                        "(default: msrc tree of $plugin->requires, else newest non-protected ~/moodle-envs)")
     args = parser.parse_args()
 
     plugin = Path(args.plugin).resolve()

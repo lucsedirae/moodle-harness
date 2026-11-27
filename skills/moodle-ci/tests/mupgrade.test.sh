@@ -3,10 +3,11 @@
 set -uo pipefail
 S="$(cd "$(dirname "$0")/.." && pwd)/scripts/mupgrade"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 tree() { mkdir -p "$T/$1/www/vendor/bin" "$T/$1/www/admin/cli" "$T/$1/www/public/local/x/db"; touch "$T/$1/www/vendor/bin/phpunit"
     printf "<?php\n\$CFG->dbtype = 'pgsql';\n\$CFG->dbhost = 'db';\n\$CFG->dbname = 'moodle';\n\$CFG->dbuser = 'moodle';\n\$CFG->dbpass = 'p';\n\$CFG->prefix = 'mdl_';\n" > "$T/$1/www/config.php"
     printf "<?php\n\$plugin->component = 'local_x';\n\$plugin->version = 2026102001;\n" > "$T/$1/www/public/local/x/version.php"; }
-tree app; tree none; tree moodle-envs/vass; tree moodle-envs/4.5
+tree app; tree none; tree moodle-envs/acme; tree moodle-envs/4.5
 mkdir -p "$T/bin" "$T/app/www/public/lib"
 
 # Fake docker: app container app-app-1 (project app, db app-db-1); psql prints $T/db.ver;
@@ -61,8 +62,10 @@ check "$(test -e "$T/argv.log" && echo ran || echo none)" "none" "read-back fail
 reset 2026102000
 check "$(run "$T/app/www/public/lib")" "mupgrade: no version.php with \$plugin->component above $T/app/www/public/lib"$'\nrc=2' "no plugin: rc 2"
 check "$(run "$T/none/www/public/local/x")" "mupgrade: no running Moodle container mounts $T/none/www/public/local/x (its env is stopped?)"$'\nrc=2' "no container: rc 2"
-check "$(run "$T/moodle-envs/vass/www/public/local/x")" "mupgrade: refused Vass path $T/moodle-envs/vass/www/public/local/x (never touched)"$'\nrc=2' "vass path: rc 2"
+check "$(run "$T/moodle-envs/acme/www/public/local/x")" "mupgrade: refused work project path $T/moodle-envs/acme/www/public/local/x (never touched)"$'\nrc=2' "acme path: rc 2"
 check "$(run "$T" "$T/moodle-envs/4.5/www/public/local/x" | tail -1)" "rc=2" "4.5 env path: rc 2"
+mkdir -p "$T/lone"; cp -rp "$(dirname "$S")/." "$T/lone/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/mprotected"
+check "$(PATH="$T/bin:$PATH" "$T/lone/mupgrade" "$P" 2>&1; echo "rc=$?")" $'mupgrade: mprotected failed: refusing\nrc=2' "failing mprotected: refused rc 2"
 check "$(test -e "$T/argv.log" && echo ran || echo none)" "none" "refusals: docker exec never called"
 check "$(run "$P" a b | tail -1)" "rc=2" "two args: rc 2 usage"
 reset 2026102000

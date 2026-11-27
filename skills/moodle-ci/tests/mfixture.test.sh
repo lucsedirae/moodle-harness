@@ -3,6 +3,7 @@
 set -uo pipefail
 M="$(cd "$(dirname "$0")/.." && pwd)/scripts/mfixture"
 T="$(mktemp -d "${TMPDIR:-/tmp}/mfixture-test-XXXX")"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 mkdir -p "$T/bin" "$T/state" "$T/tmp" "$T/run" "$T/src/t917b" "$T/envs/5.2/www/public/local" "$T/envs/4.5/www" "$T/src/t429fix"
 mkdir -p "$T/envs/5.2/www/vendor"; touch "$T/envs/5.2/www/config.php"
 ln -s "$T/envs/4.5" "$T/envs/5.3"
@@ -40,7 +41,9 @@ run() { "$M" "$@" >/dev/null 2>&1; echo $?; }
 logs() { ls "$T/xdg/moodle-harness/logs/local_t429fix" 2>/dev/null | grep -c '^mfixture-.*\.log$'; }
 
 check "$(run add 4.5 "$T/src/t429fix")" 3 "refuses 4.5"
-check "$(run add vass "$T/src/t429fix")" 3 "refuses vass"
+check "$(run add acme "$T/src/t429fix")" 3 "refuses acme"
+mkdir -p "$T/lone"; cp -rp "$(dirname "$M")/." "$T/lone/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/mprotected"
+check "$("$T/lone/mfixture" add 5.2 "$T/src/t429fix" >/dev/null 2>&1; echo $?)" 3 "failing mprotected: refuses"
 check "$(run add 4.6 "$T/src/t429fix")" 3 "refuses env outside the allowlist"
 check "$(run add 5.3 "$T/src/t429fix")" 3 "refuses an allowed name that resolves to 4.5"
 check "$([ -e "$T/calls" ] && echo called || echo none)" none "refusals never call docker"

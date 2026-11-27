@@ -3,7 +3,8 @@
 set -u
 S="$(cd "$(dirname "$0")/.." && pwd)/install.sh"
 FX="$(mktemp -d)"; trap 'rm -rf "$FX"' EXIT
-mkdir -p "$FX/bin" "$FX/moodle-envs/"{4.5,vass/www} "$FX/src/vendor/bin" "$FX/app"
+printf 'PROTECTED_PROJECTS="acme"\n' > "$FX/config.env"
+mkdir -p "$FX/bin" "$FX/moodle-envs/"{4.5,acme/www} "$FX/src/vendor/bin" "$FX/app"
 touch "$FX/src/version.php" "$FX/src/vendor/bin/phpunit"
 cat > "$FX/bin/docker" <<'F'
 #!/usr/bin/env bash
@@ -24,7 +25,7 @@ cat > "$FX/bin/git" <<'F'
 mkdir -p "${@: -1}" && touch "${@: -1}/version.php"
 F
 chmod +x "$FX/bin/"*
-box=(env PATH="$FX/bin:$PATH" FAKE_OUT="$FX" HOME="$FX" MOODLE_ENVS="$FX/moodle-envs" HARNESS_CONFIG="$FX/none"
+box=(env PATH="$FX/bin:$PATH" FAKE_OUT="$FX" HOME="$FX" MOODLE_ENVS="$FX/moodle-envs" HARNESS_CONFIG="$FX/config.env"
     MOODLE_DB_PASSWORD=fixture MOODLE_ADMIN_PASSWORD=fixture
     bwrap --unshare-net --ro-bind / / --dev /dev --proc /proc --tmpfs /run --bind "$FX" "$FX")
 fail=0
@@ -59,7 +60,7 @@ run 5.2 --new-name t755c --src "$FX/src"
 check "existing vendor/bin/phpunit skips composer" '[ "$rc" = 0 ] && ! grep -q composer "$FX/docker.log"'
 run 4.5
 check "4.5 stays refused, no composer" '[ "$rc" = 3 ] && ! grep -q composer "$FX/docker.log"'
-run 5.3 --new-name vass
-check "vass stays refused, no composer" '[ "$rc" = 3 ] && ! grep -q composer "$FX/docker.log"'
+run 5.3 --new-name acme
+check "acme stays refused, no composer" '[ "$rc" = 3 ] && ! grep -q composer "$FX/docker.log"'
 [ "$fail" = 0 ] && echo "composer.test: ok"
 exit "$fail"

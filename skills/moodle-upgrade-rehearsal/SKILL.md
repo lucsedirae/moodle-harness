@@ -12,8 +12,8 @@ $S down                   # remove the throwaway env (containers, volumes, ~/moo
 bash ~/.claude/skills/moodle-upgrade-rehearsal/tests/guard.test.sh   # guard selftest on a fixture HOME
 ```
 
-- Own compose project `moodle45r`, port 127.0.0.1:8145, dir `~/moodle-envs/4.5-rehearsal`. It never uses `/moodle-install 4.5`: that writes project `moodle45` and would recreate the Vass containers.
-- The guard refuses `~/moodle-envs/{4.5,vass*,5.*,shared}` and the real project names before any action.
+- Own compose project `moodle45r`, port 127.0.0.1:8145, dir `~/moodle-envs/4.5-rehearsal`. It never uses `/moodle-install 4.5`: that writes project `moodle45` and would recreate the work project containers.
+- The guard refuses `~/moodle-envs/{4.5,5.*,shared}`, any path or project holding a protected name (`mprotected`) and the real project names before any action.
 - Overrides: `REHEARSAL_DIR`, `REHEARSAL_PROJECT`, `REHEARSAL_PORT`, `REHEARSAL_SIZE` (generator size, default XS), `FROM_/TO_{BRANCH,PHP,PG}`.
 - Each step appends `phase<TAB>step<TAB>seconds<TAB>ok|fail(rc)` to `timings.tsv`; a failed step stops the run.
 

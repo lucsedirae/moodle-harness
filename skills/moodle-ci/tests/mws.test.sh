@@ -3,10 +3,11 @@
 set -uo pipefail
 S="$(cd "$(dirname "$0")/.." && pwd)/scripts/mws"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 E="$T/envs"; export MFIXTURE_ENVS="$E" MWS_LOG="$T/call.json"
 tree() { mkdir -p "$E/$1/www/vendor/bin" "$E/$1/www/public/local/x"; touch "$E/$1/www/vendor/bin/phpunit"; }
-for e in fx pub vass vass-services 4.5; do tree "$e"; done
-ln -s "$E/vass" "$E/alias"
+for e in fx pub acme acme-services 4.5; do tree "$e"; done
+ln -s "$E/acme" "$E/alias"
 mkdir -p "$T/bin" "$T/nowhere"
 
 # Stub Moodle: users admin (2) and guest (1); call_external_function logs its inputs to $MWS_LOG.
@@ -57,7 +58,7 @@ namespace {
     function get_admin() { return $GLOBALS['DB']->get_record('user', ['id' => 2]); }
 }
 EOF
-for e in pub vass 4.5 vass-services; do cp "$E/fx/www/config.php" "$E/$e/www/public/config.php"; done
+for e in pub acme 4.5 acme-services; do cp "$E/fx/www/config.php" "$E/$e/www/public/config.php"; done
 
 # Fake docker: one app container mounting $E at /srv/envs; exec -i runs host php in the mapped dir.
 cat > "$T/bin/docker" <<EOF
@@ -102,12 +103,12 @@ check "$(run "$T" --env fx --list nope | tail -1)" "rc=1" "--list: no match rc 1
 check "$(run "$E/fx/www/public/local/x" f)" "$OK" "no --env: the code tree holding the cwd"
 check "$(run "$T" --env pub f)" "$OK" "5.1+ layout: public/config.php only"
 : > "$T/docker.log"
-check "$(run "$T" --env vass f)" "rc=64" "--env vass refused rc 64"
-check "$(cat "$T/err")" "mws: env 'vass' is refused (Vass and 4.5 are never touched)" "vass refusal message"
+check "$(run "$T" --env acme f)" "rc=64" "--env acme refused rc 64"
+check "$(cat "$T/err")" "mws: env 'acme' is refused (the work project and 4.5 are never touched)" "acme refusal message"
 check "$(run "$T" --env 4.5 f)" "rc=64" "--env 4.5 refused rc 64"
-check "$(run "$T" --env vass-services --list)" "rc=64" "--env vass-services refused rc 64"
-check "$(run "$T" --env alias f)" "rc=64" "env symlinked into vass refused rc 64"
-check "$(run "$E/vass/www/public/local/x" f)" "rc=64" "cwd inside a vass tree refused rc 64"
+check "$(run "$T" --env acme-services --list)" "rc=64" "--env acme-services refused rc 64"
+check "$(run "$T" --env alias f)" "rc=64" "env symlinked into acme refused rc 64"
+check "$(run "$E/acme/www/public/local/x" f)" "rc=64" "cwd inside a acme tree refused rc 64"
 check "$(run "$E/4.5/www" --list)" "rc=64" "cwd inside a 4.5 tree refused rc 64"
 check "$(wc -c < "$T/docker.log")" "0" "refusals never reach docker"
 check "$(run "$T" --env ../fx f)" "rc=64" "--env with a path refused rc 64"
@@ -122,4 +123,7 @@ check "$(run "$T" --env fx f --json '[1')" "rc=64" "bad --json rc 64"
 check "$(cat "$T/err")" "mws: --json is not a JSON object" "bad --json: says why"
 check "$(run "$T" --env fx "f');")" "rc=64" "function name with quotes refused rc 64"
 check "$(FAKE_NOAPP=1 run "$T" --env fx f)" "rc=2" "no running container: mphp rc 2"
+mkdir -p "$T/lone"; cp -rp "$(dirname "$S")/." "$T/lone/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/mprotected"; : > "$T/docker.log"
+check "$(cd "$E/fx/www/public/local/x" && PATH="$T/bin:$PATH" "$T/lone/mws" f 2>&1; echo "rc=$?")" $'mws: mprotected failed: refusing\nrc=64' "failing mprotected: refused rc 64"
+check "$(wc -c < "$T/docker.log")" "0" "failing mprotected never reaches docker"
 exit $bad

@@ -54,6 +54,7 @@ skills/
     scripts/mrules            #   the owner's guideline rules phpcs misses (ticket ids, suppressions, test names)
     scripts/mcovers           #   coverage style vs requires (@covers below 5.0, #[CoversClass] from 5.0); --fix converts
     scripts/msrc              #   read-only core code root per branch (matching env or shallow clone cache; --fetch)
+    scripts/mprotected        #   protected project names from machine config (PROTECTED_PROJECTS); every guard asks it
     scripts/msteps            #   Behat step lookup per env (cached); --check lists undefined steps
     scripts/mmobile           #   static check of a plugin's db/mobile.php (Moodle App support)
     scripts/mmatrix           #   mci quick on every running dev env, one table; --plan runs nothing

@@ -12,7 +12,7 @@ python3 ~/.claude/skills/moodle-upgrade-audit/audit.py --plugins site.json --tar
 bash ~/.claude/skills/moodle-upgrade-audit/tests/audit.test.sh                                          # fixtures, no network
 ```
 
-- Never point `--container` at the 4.5 / Vass env (customer code); money demos use 5.2 or a fresh env.
+- Never point `--container` at the 4.5 / work project env (customer code); money demos use 5.2 or a fresh env.
 - `--json-site FILE` saves the collected plugin list so a customer's site is read once and re-audited offline.
 - The directory list (15.6 MB) is cached in `~/.cache/moodle-upgrade-audit/` for 24 h; `--pluglist FILE` skips the download.
 

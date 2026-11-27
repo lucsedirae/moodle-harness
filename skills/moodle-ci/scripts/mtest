@@ -9,7 +9,7 @@
 #   --reset (phpunit): util.php --drop, then a niced init. A failed init counts the phpunit_prefix tables (mdb).
 #     When the drop refuses ("Can not drop non-test site", no phpu_config), it lists the phpunit_prefix tables and
 #     drops them with mdb --write, then inits; refused (rc 1) for an empty prefix, a prefix the site prefix starts
-#     with, a vass/4.5 env, or a listed table without the prefix.
+#     with, a work project/4.5 env, or a listed table without the prefix.
 #   path: plugin dir, a *_test.php file, a .feature file or a behat dir (default: $PWD); it may follow the flags.
 #     A Moodle root (no plugin) takes init or --reset only.
 #   --parallel N (behat): N sites via init.php --parallel, features round-robin over them; N is capped by
@@ -165,9 +165,13 @@ stray() {
 }
 # Drops the phpunit_prefix tables util.php --drop refuses to touch (no phpu_config), after the guards.
 dropstray() {
-    local site t
-    case "$(realpath "$hostroot")/" in */vass*|*/4.5*) die 1 "drop refused; $hostroot is a vass/4.5 env, never touched";; esac
-    case "$C" in *vass*|moodle45*) die 1 "drop refused; container $C is a vass/4.5 env, never touched";; esac
+    local site t PNAMES
+    PNAMES="$("$(dirname "$(realpath "$0")")/mprotected" names)" || die 1 "drop refused; mprotected failed"
+    named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
+    named "$(realpath "$hostroot")/" && die 1 "drop refused; $hostroot is a work project/4.5 env, never touched"
+    named "$C" && die 1 "drop refused; container $C is a work project/4.5 env, never touched"
+    case "$(realpath "$hostroot")/" in */4.5*) die 1 "drop refused; $hostroot is a work project/4.5 env, never touched";; esac
+    case "$C" in moodle45*) die 1 "drop refused; container $C is a work project/4.5 env, never touched";; esac
     pre="$(cfgval phpunit_prefix)" site="$(cfgval prefix)"
     [ -n "$pre" ] || die 1 "drop refused and config.php has no \$CFG->phpunit_prefix; log $log.drop"
     case "$site" in "$pre"*) die 1 "drop refused; phpunit_prefix '$pre' is a prefix of the site prefix '$site', not dropping";; esac

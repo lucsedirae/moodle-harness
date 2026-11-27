@@ -4,7 +4,8 @@ set -uo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 S="$(cd "$(dirname "$0")/.." && pwd)/scripts/msrc"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-export HOME="$T/home" MOODLE_ENVS="$T/envs" XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH"
+export HOME="$T/home" MOODLE_ENVS="$T/envs" XDG_CACHE_HOME="$T/cache" PATH="$T/bin:$PATH" HARNESS_CONFIG="$T/config.env"
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"
 fails=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -28,7 +29,7 @@ chmod +x "$T/bin/nice" "$T/bin/git"; export T_LOG="$T/log"; : > "$T_LOG"
 tree "$T/envs/5.3/www/public" 503
 tree "$T/envs/5.2/www/public" 502
 tree "$T/envs/4.5/www/public" 405
-tree "$T/envs/vass/www/public" 405
+tree "$T/envs/acme/www/public" 405
 tree "$T/envs/4.4/www" 404
 
 run 5.3; [ "$rc" = 0 ] && [ "$out" = "$T/envs/5.3/www/public" ] && ok "5.3 reuses the env with \$branch 503" || bad "5.3: rc=$rc out=$out"
@@ -36,7 +37,7 @@ run 4.4; [ "$rc" = 0 ] && [ "$out" = "$T/envs/4.4/www" ] && ok "pre-public layou
 run 2026100500; [ "$out" = "$T/envs/5.3/www/public" ] && ok "requires 2026100500 maps to 5.3" || bad "requires 5.3: $out"
 run 2026042004.02; [ "$out" = "$T/envs/5.2/www/public" ] && ok "requires 2026042004.02 maps to 5.2" || bad "requires 5.2: $out"
 run 4.5; [ "$rc" = 3 ] && [ -z "$out" ] && grep -q 'msrc 4.5 --fetch' "$T/err" \
-    && ok "4.5 and vass envs refused: rc 3 names --fetch" || bad "4.5 missing: rc=$rc out=$out err=$(cat "$T/err")"
+    && ok "4.5 and acme envs refused: rc 3 names --fetch" || bad "4.5 missing: rc=$rc out=$out err=$(cat "$T/err")"
 run 2024100712; [ "$rc" = 3 ] && grep -q 'no 4.5 tree' "$T/err" && ok "requires 2024100712 maps to 4.5, rc 3" || bad "requires 4.5: rc=$rc"
 for arg in 9.9 4.05 2010000000 abc; do
     run "$arg"; [ "$rc" = 2 ] && grep -q 'unknown branch' "$T/err" && ok "unknown '$arg' rc 2" || bad "unknown '$arg': rc=$rc"
@@ -64,6 +65,11 @@ for sig in INT TERM; do
     [ "$rc" = "$want" ] && [ -z "$(ls -d "$s"/MOODLE_501_STABLE* 2>/dev/null)" ] \
         && ok "$sig during --fetch: rc $want, partial clone removed" || bad "$sig: rc=$rc $(ls -a "$s")"
 done
+
+mkdir -p "$T/lone/moodle-ci" "$T/lone/moodle-pluginskel"; cp -rp "$(dirname "$S")" "$T/lone/moodle-ci/"
+cp -p "$(dirname "$S")/../../moodle-pluginskel/generate.py" "$T/lone/moodle-pluginskel/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/moodle-ci/scripts/mprotected"
+out="$("$T/lone/moodle-ci/scripts/msrc" 5.3 2>"$T/err")"; rc=$?
+[ "$rc" = 3 ] && [ -z "$out" ] && grep -q 'mprotected failed' "$T/err" && ok "failing mprotected: refused rc 3, no tree" || bad "failing mprotected: rc=$rc out=$out"
 
 [ "$fails" -eq 0 ] && echo "PASS msrc.test.sh" || echo "FAIL msrc.test.sh: $fails"
 [ "$fails" -eq 0 ]

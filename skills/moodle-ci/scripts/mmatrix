@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Run one plugin through `mci quick` on every running dev Moodle env, one env at a time under nice -n 19.
 # Usage: mmatrix [plugin-dir] [--envs 5.2,5.3] [--plan]   (default: $PWD; every env under $MFIXTURE_ENVS
-#   (~/moodle-envs) whose www a running container mounts). 4.5*/vass* envs are never touched.
+#   (~/moodle-envs) whose www a running container mounts). 4.5* and work project (mprotected) envs are never touched.
 #   Per env: `mfixture with <env> <plugin> -- mci quick <installed copy>` (in place when the plugin already
 #   lives in that env); envs older than $plugin->requires are a named SKIP. Prints one table; per-env logs
 #   live in the plugin's log home (scripts/mlog).
 #   --plan runs nothing: one row per branch from requires to supported (mci-workflow's range): PHP floor,
-#   env (the first env whose version.php $branch is that branch, never 4.5*/vass*; none/refused), up/down, seconds of the newest mmatrix log there or direct `mci quick` log of a
+#   env (the first env whose version.php $branch is that branch, never 4.5* or the work project; none/refused), up/down, seconds of the newest mmatrix log there or direct `mci quick` log of a
 #   plugin living in that env, action (run/start env/CI only); --envs limits the rows (a branch outside the range: rc 2).
 # Exit: 1 if any env is red, else 0; 2 usage; 3 a refused env.
 set -uo pipefail
@@ -40,7 +40,9 @@ plugin="$(realpath -e "$target" 2>/dev/null)" || die 2 "no such dir: $target"
 comp="$(mlog_component "$plugin")"; [ -n "$comp" ] || die 2 "no \$plugin->component in $plugin/version.php"
 requires="$(grep -hoP '\$plugin->requires\s*=\s*\K[0-9]+' "$plugin/version.php")"
 
-refused() { case "${1,,}" in 4.5*|*vass*) return 0;; esac; return 1; }
+PNAMES="$("$S/mprotected" names)" || die 3 "mprotected failed: refusing"
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
+refused() { case "${1,,}" in 4.5*) return 0;; esac; named "$1"; }
 
 # envfor <x.y>: the first non-refused env dir whose www version.php $branch is that branch.
 envfor() {
@@ -49,7 +51,8 @@ envfor() {
     for w in "$ENVS"/*/www; do
         refused "$(basename "$(dirname "$w")")" && continue
         r="$(realpath -e "$w")" || continue
-        case "${r,,}" in */4.5*|*vass*) continue;; esac
+        case "${r,,}" in */4.5*) continue;; esac
+        named "$r" && continue
         [ "$(cat "$r/public/version.php" "$r/version.php" 2>/dev/null |
             grep -hoP "^\\\$branch\s*=\s*'\K[0-9]+" | head -1)" = "$b" ] && { dirname "$w"; return; }
     done
@@ -100,13 +103,14 @@ fi
 envs=()
 if [ -n "$want" ]; then
     IFS=, read -ra envs <<<"$want"
-    for e in "${envs[@]}"; do refused "$e" && die 3 "refused env $e (4.5/vass are never touched)"; done
+    for e in "${envs[@]}"; do refused "$e" && die 3 "refused env $e (4.5 and the work project are never touched)"; done
 else
     for w in "$ENVS"/*/www; do
         e="$(basename "$(dirname "$w")")"
         refused "$e" && continue
         r="$(realpath -e "$w")" || continue
-        case "${r,,}" in */4.5*|*vass*) continue;; esac
+        case "${r,,}" in */4.5*) continue;; esac
+        named "$r" && continue
         "$HOME/.claude/hooks/moodle-container.sh" "$r" >/dev/null 2>&1 && envs+=("$e")
     done
 fi

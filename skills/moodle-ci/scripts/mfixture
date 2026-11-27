@@ -30,6 +30,8 @@ Exit: 0 ok (status: free); 1 step failed (status: busy); 2 usage; 3 refused env 
 EOF
 }
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac
+PNAMES="$("$(dirname "$(realpath "$0")")/mprotected" names)" || die 3 "mprotected failed: refusing"
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
 ENVS="${MFIXTURE_ENVS:-$HOME/moodle-envs}"
 ALLOW="${MFIXTURE_ALLOW:-5.2 5.3 lts45}"
 WAIT="${MFIXTURE_WAIT:-600}"
@@ -37,10 +39,12 @@ NOWAIT=; [ "${1:-}" = --no-wait ] && { NOWAIT=1; shift; }
 
 envroot() {
     local env="$1" root
-    case "${env,,}" in 4.5*|*vass*) die 3 "refused env $env (4.5/vass are never touched)";; esac
+    case "${env,,}" in 4.5*) die 3 "refused env $env (4.5 and the work project are never touched)";; esac
+    named "$env" && die 3 "refused env $env (4.5 and the work project are never touched)"
     [[ " $ALLOW " == *" $env "* ]] || die 3 "refused env $env (allowed: $ALLOW)"
     root="$(realpath -e "$ENVS/$env/www" 2>/dev/null)" || die 3 "no env dir $ENVS/$env/www"
-    case "${root,,}" in */4.5*|*vass*) die 3 "refused path $root";; esac
+    case "${root,,}" in */4.5*) die 3 "refused path $root";; esac
+    named "$root" && die 3 "refused path $root"
     IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$root") || die 3 "no running container mounts $root"
     ROOT="$root"
 }

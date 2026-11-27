@@ -56,17 +56,21 @@ env="$ROOT/${newname:-${envname:-$ver}}"
 compose="$env/docker-compose.yml"
 
 refuse() { echo "refused: $1" >&2; exit 3; }
+PNAMES="$("$(dirname "$(realpath "$0")")/../moodle-ci/scripts/mprotected" names)" || refuse "mprotected failed"
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
 # Present while an install has not finished: running the same command again resumes it.
 pending="$env/.install-incomplete"
-# The Vass work site (moodle-envs/4.5, moodle-envs/vass*, projects moodle45/vass*) is never touched, whatever the flags.
+# The work project site (moodle-envs/4.5, project moodle45, any path or project holding a protected name from mprotected) is never touched, whatever the flags.
 guard() {
     local h p
     [[ "$name" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || refuse "'$name' is not a plain compose project name"
-    case "$name" in moodle45|vass*|moodlevass*) refuse "compose project $name is the Vass work site" ;; esac
+    case "$name" in moodle45) refuse "compose project $name is the work project site" ;; esac
+    if named "$name"; then refuse "compose project $name is the work project site"; fi
     for h in "$HOME" "$(getent passwd "$(id -un)" | cut -d: -f6)"; do
         for p in "$(realpath -m "$env")" ${src:+"$(realpath -m "$src")"}; do
-            case "$p" in "$h/moodle-envs/4.5"|"$h/moodle-envs/4.5/"*|"$h/moodle-envs/vass"*)
-                refuse "$p is the Vass work site" ;; esac
+            case "$p" in "$h/moodle-envs/4.5"|"$h/moodle-envs/4.5/"*)
+                refuse "$p is the work project site" ;; esac
+            if named "$p"; then refuse "$p is the work project site"; fi
         done
     done
     if [ -e "$pending" ]; then echo "== resuming the unfinished install at $env"; return; fi

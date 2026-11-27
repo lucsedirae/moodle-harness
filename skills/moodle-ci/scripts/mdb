@@ -13,7 +13,7 @@ usage: mdb [--env <name>] [--write] [--json] "<sql>" [param...]   (default: the 
            transaction; a write statement or a backslash outside literals is refused)
   --json   print a JSON array of row objects instead of TSV (one statement only)
   --env    use ~/moodle-envs/<name>/www[/public]/config.php from any cwd ($MFIXTURE_ENVS honoured);
-           vass*, 4.5* and unknown names are refused, also when the env dir, www, www/public
+           work project (mprotected), 4.5* and unknown names are refused, also when the env dir, www, www/public
            or config.php resolves (symlinks) into one
 Exit: the client's rc; 64 for mdb's own refusals (usage, write without --write, no container).
 EOF
@@ -36,11 +36,15 @@ die() { echo "mdb: $*" >&2; exit 64; }
 start="$PWD"
 if [ -n "$env" ]; then
     envs="${MFIXTURE_ENVS:-$HOME/moodle-envs}"
-    case "$env" in vass*|4.5*) die "env '$env' is refused (Vass and 4.5 are never touched)" ;;
+    PNAMES="$("$(dirname "$(realpath "$0")")/mprotected" names)" || die "mprotected failed: refusing"
+    named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
+    named "$env" && die "env '$env' is refused (the work project and 4.5 are never touched)"
+    case "$env" in 4.5*) die "env '$env' is refused (the work project and 4.5 are never touched)" ;;
         .*|*/*) die "env '$env' is not a name under $envs" ;; esac
     [ -d "$envs/$env" ] || die "unknown env '$env' (no $envs/$env)"
     refused() { local r; r="$(realpath -m "$1")"
-        case "$r/" in */vass*|*/4.5*) die "env '$env' resolves to a refused env ($r)" ;; esac; }
+        if named "$r/"; then die "env '$env' resolves to a refused env ($r)"; fi
+        case "$r/" in */4.5*) die "env '$env' resolves to a refused env ($r)" ;; esac; }
     refused "$envs/$env"
     start=""
     for d in "$envs/$env/www" "$envs/$env/www/public"; do

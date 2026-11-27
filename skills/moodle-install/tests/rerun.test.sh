@@ -3,6 +3,7 @@
 set -u
 S="$(cd "$(dirname "$0")/.." && pwd)/install.sh"
 FX="$(mktemp -d)"; trap 'rm -rf "$FX"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$FX/config.env"
 mkdir -p "$FX/bin" "$FX/moodle-envs" "$FX/app"
 touch "$FX/projects"
 cat > "$FX/bin/docker" <<'F'
@@ -35,7 +36,7 @@ F
 printf '#!/bin/sh\n' > "$FX/bin/ss"
 echo GOODPHAR > "$FX/app/composer.phar"
 chmod +x "$FX/bin/"*
-box=(env PATH="$FX/bin:$PATH" FAKE_OUT="$FX" HOME="$FX" MOODLE_ENVS="$FX/moodle-envs" HARNESS_CONFIG="$FX/none"
+box=(env PATH="$FX/bin:$PATH" FAKE_OUT="$FX" HOME="$FX" MOODLE_ENVS="$FX/moodle-envs" HARNESS_CONFIG="$FX/config.env"
     MOODLE_DB_PASSWORD=fixture MOODLE_ADMIN_PASSWORD=fixture
     bwrap --unshare-net --ro-bind / / --dev /dev --proc /proc --tmpfs /run --bind "$FX" "$FX")
 fail=0

@@ -2,7 +2,7 @@
 # mapicompat on a throwaway local_hello with the trimmed UPGRADING fixture: requires 4.5 + a 5.3 method red,
 # requires 5.3 green, comment-only and vendor/node_modules uses ignored, unchanged/old/skipped symbols green,
 # visibility-only and unknown-receiver ->calls not red, heredoc/inline HTML, --since, --removed/--until (removed red,
-# deprecated rc 0, replacements green, unknown receiver unverified once, global imports, "method" functions, strings), default env discovery (4.5/vass never read), usage rc 2, SKIP rc 3. 200-file plugin under timeout 5.
+# deprecated rc 0, replacements green, unknown receiver unverified once, global imports, "method" functions, strings), default env discovery (4.5 and the work project never read), usage rc 2, SKIP rc 3. 200-file plugin under timeout 5.
 # Hook classes on fixture msrc trees: db/hooks.php and use red, shared/own/comment/tests green, SKIP, mtime cache.
 set -uo pipefail
 D="$(cd "$(dirname "$0")/.." && pwd)"; M="$D/scripts/mapicompat"; F="$D/tests/fixtures/UPGRADING-sample.md"
@@ -136,11 +136,11 @@ out="$(timeout 5 nice -n 19 "$M" "$B" --upgrading "$T/big.md" --removed 2>&1)"; 
 [ "$rc" = 1 ] && grep -q '^classes/f0.php:1 gone_fn7() removed in 5.2 (MDL-7)$' <<<"$out" && grep -q '1 removed' <<<"$out" \
     && echo "PASS 200-file plugin x 400 symbols under 5 s" || { echo "FAIL 200-file plugin (rc $rc): ${out:0:300}"; bad=1; }
 code '$c = \core\session\manager::supports_cookies();'
-E="$T/envs"; mkdir -p "$E/4.5/www" "$E/5.3/www" "$E/vass/www"
-echo '## 9.9' > "$E/4.5/www/UPGRADING.md"; cp "$F" "$E/5.3/www/UPGRADING.md"; cp "$F" "$E/vass/www/UPGRADING.md"
-MFIXTURE_ENVS="$E" expect "default UPGRADING = newest non-Vass env" 1 "in $E/5.3/www/UPGRADING.md"
+E="$T/envs"; mkdir -p "$E/4.5/www" "$E/5.3/www" "$E/acme/www"
+echo '## 9.9' > "$E/4.5/www/UPGRADING.md"; cp "$F" "$E/5.3/www/UPGRADING.md"; cp "$F" "$E/acme/www/UPGRADING.md"
+MFIXTURE_ENVS="$E" expect "default UPGRADING = newest non-protected env" 1 "in $E/5.3/www/UPGRADING.md"
 rm "$E/5.3/www/UPGRADING.md"
-MFIXTURE_ENVS="$E" expect "no non-Vass UPGRADING.md SKIP rc 3" 3 SKIP
+MFIXTURE_ENVS="$E" expect "no non-protected UPGRADING.md SKIP rc 3" 3 SKIP
 expect "missing --upgrading SKIP rc 3" 3 SKIP --upgrading "$T/none.md"
 expect "bad --since rc 2" 2 '' "${U[@]}" --since five
 echo "<?php \$plugin->component = 'local_hello';" > "$P/version.php"

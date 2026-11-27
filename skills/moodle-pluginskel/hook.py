@@ -32,7 +32,7 @@ FQN = re.compile(r"[a-z][a-z0-9_]*(?:\\[a-z_][a-z0-9_]*)+")
 
 
 def find_core(requires=None):
-    """(code root, True) for the requires branch via msrc, else (newest non-Vass env in ~/moodle-envs, False), else (None, False)."""
+    """(code root, True) for the requires branch via msrc, else (newest non-protected env in ~/moodle-envs, False), else (None, False)."""
     if requires:
         found = subprocess.run([str(MSRC), str(requires)], capture_output=True, text=True)
         if found.returncode == 0:
@@ -50,7 +50,7 @@ def find_core(requires=None):
 
 
 def default_core(requires=None):
-    """Code root of the requires branch via msrc, else of the newest non-Vass env in ~/moodle-envs, else None."""
+    """Code root of the requires branch via msrc, else of the newest non-protected env in ~/moodle-envs, else None."""
     return find_core(requires)[0]
 
 
@@ -109,7 +109,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plugin", help="plugin directory with version.php")
     parser.add_argument("target", help="hook class (core\\hook\\after_config) or legacy callback (before_standard_html_head)")
-    parser.add_argument("--core", help="Moodle code root to resolve callbacks (default: msrc tree of $plugin->requires, else newest non-Vass ~/moodle-envs)")
+    parser.add_argument("--core", help="Moodle code root to resolve callbacks (default: msrc tree of $plugin->requires, else newest non-protected ~/moodle-envs)")
     parser.add_argument("--force", action="store_true", help="add a hook class missing from the requires tree, with a warning")
     args = parser.parse_args()
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The 5 Moodle version tables agree: branches, requires = branching date x 100, PHP floors, install.sh PHP >= floor.
-# Usage: versions.test.sh [--refresh|--selftest]   (--refresh rebuilds fixtures/environment-php.tsv from the newest non-Vass env)
+# Usage: versions.test.sh [--refresh|--selftest]   (--refresh rebuilds fixtures/environment-php.tsv from the newest non-protected env)
 # Exit: 0 green, 1 a mismatch or bad row (file:line printed), 2 a table or the env not found.
 set -uo pipefail
 SKILLS="${VERSIONS_SKILLS:-$(cd "$(dirname "$0")/../.." && pwd)}"
@@ -47,13 +47,15 @@ selftest() {
     local n; n="$(grep -n '^\s*5\.3) branch=' "$inst" | cut -d: -f1)"
     sed -i 's/^\(\s*5\.3) branch=[^;]*\);/\1/' "$inst"; run; check "install.sh unparsed row" 1 "install.sh:$n: bad row"
     rm "$inst"; run; check "install.sh missing" 2 '^MISSING .*install.sh'
+    mkdir -p "$tmp/lone/tests"; cp "$self" "$tmp/lone/tests/"; self="$tmp/lone/tests/versions.test.sh" run --refresh
+    check "refresh, mprotected missing refuses" 2 '^MISSING mprotected'
     echo "$([ "$fails" -eq 0 ] && echo PASS || echo FAIL) selftest, $fails failed"
     [ "$fails" -eq 0 ]
 }
 [ "${1:-}" = "--selftest" ] && { selftest; exit; }
 
-exec python3 - "$SKILLS" "${MOODLE_ENVS:-$HOME/moodle-envs}" "$@" <<'PY'
-import os, re, sys
+MPROTECTED="$(dirname "$(realpath "$0")")/../scripts/mprotected" exec python3 - "$SKILLS" "${MOODLE_ENVS:-$HOME/moodle-envs}" "$@" <<'PY'
+import os, re, subprocess, sys
 
 skills, envs, args = sys.argv[1], sys.argv[2], sys.argv[3:]
 fixture = f"{skills}/moodle-ci/tests/fixtures/environment-php.tsv"
@@ -88,7 +90,11 @@ def refresh():
         names = os.listdir(envs)
     except OSError:
         missing(envs)
-    vers = [d for d in names if re.fullmatch(r"\d+\.\d+", d) and d != "4.5" and "vass" not in d]
+    try:
+        prot = subprocess.run([os.environ["MPROTECTED"], "names"], capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        missing("mprotected names (refusing)")
+    vers = [d for d in names if re.fullmatch(r"\d+\.\d+", d) and d != "4.5" and not any(n in d.lower() for n in prot)]
     for d in sorted(vers, key=vkey, reverse=True):
         for sub in ("www/public/admin", "www/admin"):
             xml = f"{envs}/{d}/{sub}/environment.xml"
@@ -104,7 +110,7 @@ def refresh():
                     f.writelines(f"{m}\t{p}\n" for m, p in rows)
                 print(f"refreshed {fixture}: {len(rows)} rows from {d}")
                 sys.exit(0)
-    missing(f"environment.xml in a non-Vass env under {envs}")
+    missing(f"environment.xml in a non-protected env under {envs}")
 
 if args == ["--refresh"]:
     refresh()

@@ -14,7 +14,7 @@ bash ~/.claude/skills/moodle-ai-setup/tests/setup.test.sh           # fake docke
 - Options: `--site-limit N` (default 10 x `--limit`), `--endpoint URL` (Ollama default `http://127.0.0.1:11434`),
   `--apikey-file F` (cloud providers; passed by env name, never printed or stored), `--policy F` (default
   `policy.en.html`, a draft the customer approves), `--name TEXT` (instance name; default `AI setup (<provider>)`).
-- Never point it at the 4.5 / Vass env (refused) or at the 5.2 dev site (its aicharts uses the owner's real key).
+- Never point it at the 4.5 / work project env (refused) or at the 5.2 dev site (its aicharts uses the owner's real key).
   Tests use a keyless Ollama instance with a dummy endpoint; no real provider key.
 
 ## Architecture

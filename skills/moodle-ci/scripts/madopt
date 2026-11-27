@@ -4,7 +4,7 @@
 Usage: madopt [--since 7d] [--raw [N]] [dir]   dir: default ~/.claude/projects; --since N d|h|m or "all".
 --raw [N]: also print the top N (default 10) raw command shapes with counts.
 Raw: phpunit, behat, phpcs/phpcbf, docker exec, psql/mysql, grunt, Edit/Write of version.php.
-Not in the ratio, counted as excluded: vass (cwd or command names ~/moodle-envs/4.5|vass* or moodle45-*),
+Not in the ratio, counted as excluded: work (cwd or command names ~/moodle-envs/4.5|<work project>* or moodle45-*),
 other (ps/pgrep/pkill without a php/moodle word).
 Exit: 0; 2 usage or no such dir.
 """
@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -24,7 +25,6 @@ SHELLS = {"bash", "sh"}
 SHELL_ARG = re.compile(r"^[-+]\w*[oO]$")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
 DOCKER_ARG = {"-u", "-w", "-e", "--user", "--workdir", "--env", "--env-file"}
-VASS = re.compile(r"moodle-envs/(4\.5(?![\w.])|vass)|moodle45-")
 
 
 def lead(words):
@@ -196,13 +196,20 @@ def main(argv):
     if not os.path.isdir(root):
         print(f"madopt: no such dir: {root}", file=sys.stderr)
         sys.exit(2)
+    try:
+        names = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "mprotected"), "names"],
+                               capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        print("madopt: mprotected failed: refusing", file=sys.stderr)
+        sys.exit(2)
+    work = re.compile(r"moodle-envs/(4\.5(?![\w.])" + "".join("|" + re.escape(n) for n in names) + r")|moodle45-", re.I)
     cutoff = None
     if m:
         unit = {"d": "days", "h": "hours", "m": "minutes"}[m.group(2)]
         cutoff = datetime.now(timezone.utc) - timedelta(**{unit: int(m.group(1))})
 
     counts = {c: 0 for c in RAW}
-    used, shapes, excluded = {}, {}, {"vass": 0, "other": 0}
+    used, shapes, excluded = {}, {}, {"work": 0, "other": 0}
     files = unreadable = 0
     for dirpath, _, names in os.walk(root):
         for name in names:
@@ -239,8 +246,8 @@ def main(argv):
                         if c.get("name") == "Bash":
                             cmd = inp.get("command", "")
                             hit = classify(cmd)
-                            if hit and VASS.search(f"{rec.get('cwd', '')}\n{cmd}"):
-                                excluded["vass"] += 1
+                            if hit and work.search(f"{rec.get('cwd', '')}\n{cmd}"):
+                                excluded["work"] += 1
                             elif hit and hit[1] == "other":
                                 excluded["other"] += 1
                             elif hit and hit[0] == "harness":
@@ -258,7 +265,7 @@ def main(argv):
     print(f"madopt: {files} jsonl under {root}, since {since}")
     print(f"raw {raw}: " + " ".join(f"{c} {counts[c]}" for c in RAW))
     print(f"harness {har}: " + " ".join(f"{k} {v}" for k, v in sorted(used.items(), key=lambda kv: -kv[1])))
-    print(f"excluded {sum(excluded.values())}: vass {excluded['vass']} other {excluded['other']}")
+    print(f"excluded {sum(excluded.values())}: work {excluded['work']} other {excluded['other']}")
     print(f"adoption {round(100 * har / total) if total else 0}% (harness {har} / {total} calls)")
     if top:
         print(f"raw shapes (top {top}):")

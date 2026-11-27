@@ -5,6 +5,7 @@
 set -uo pipefail
 M="$(cd "$(dirname "$0")/.." && pwd)/scripts/mtest"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 mkdir -p "$T/home/.claude/hooks" "$T/bin" "$T/tmp"
 for lay in flat public; do
     p="$T/$lay/local/x"; [ "$lay" = public ] && p="$T/$lay/public/local/x" && mkdir -p "$T/$lay/public/admin"
@@ -204,9 +205,12 @@ cp "$T/flat/config.php" "$T/cfg.bak"; echo "\$CFG->prefix = 'phpu_';" >> "$T/fla
 : > "$T/log.sql"; out="$(run READY=0 DROPREFUSE=1 STRAY=phpu_user "$M" init phpunit "$F" --reset)"; rc=$?
 check '[ $rc = 1 ] && grep -q "site prefix" <<<"$out" && ! grep -q DROP "$T/log.sql"' "drop refused, phpunit_prefix = site prefix: rc 1, no DROP"
 cp "$T/cfg.bak" "$T/flat/config.php"
-mkdir -p "$T/envs"; cp -r "$T/flat" "$T/envs/vass"
-: > "$T/log.sql"; out="$(run READY=0 DROPREFUSE=1 STRAY=phpu_user "$M" init phpunit "$T/envs/vass/local/x" --reset)"; rc=$?
-check '[ $rc = 1 ] && grep -q "vass/4.5" <<<"$out" && [ ! -s "$T/log.sql" ]' "drop refused in a vass env: rc 1, no mdb call"
+mkdir -p "$T/envs"; cp -r "$T/flat" "$T/envs/acme"
+: > "$T/log.sql"; out="$(run READY=0 DROPREFUSE=1 STRAY=phpu_user "$M" init phpunit "$T/envs/acme/local/x" --reset)"; rc=$?
+check '[ $rc = 1 ] && grep -q "work project/4.5" <<<"$out" && [ ! -s "$T/log.sql" ]' "drop refused in a acme env: rc 1, no mdb call"
+mkdir -p "$T/lone"; cp -rp "$(dirname "$M")/." "$T/lone/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/mprotected"
+: > "$T/log.sql"; out="$(run READY=0 DROPREFUSE=1 STRAY=phpu_user "$T/lone/mtest" init phpunit "$F" --reset)"; rc=$?
+check '[ $rc = 1 ] && grep -q "mprotected failed" <<<"$out" && [ ! -s "$T/log.sql" ]' "drop with a failing mprotected: rc 1, no mdb call"
 
 # A Moodle root (no plugin) and a path after the flags.
 out="$(cd "$T/flat" && run READY=1 "$M" init phpunit --reset)"; rc=$?

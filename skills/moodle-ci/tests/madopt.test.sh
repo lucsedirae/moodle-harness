@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # madopt on a 6-line fixture jsonl under <session>/subagents/: raw vs harness counts, --since window, usage;
 # interpreter-launched tools, naive timestamps, unreadable files, heredoc bodies, quoted mentions, --raw shapes,
-# excluded vass/other rows, sudo -u and python3 -W.
+# excluded work/other rows, sudo -u and python3 -W.
 set -uo pipefail
 S="$(cd "$(dirname "$0")/.." && pwd)/scripts/madopt"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 bad=0
 check() { if [ "$1" = "$2" ]; then echo "PASS $3"; else echo "FAIL $3 (got '$1')"; bad=1; fi; }
 
@@ -84,7 +85,7 @@ check "$(sed -n '/^raw shapes/,$p' <<<"$out" | tr '\n' '|')" "raw shapes (top 10
 mkdir -p "$T/v/s"
 callc() { printf '{"type":"assistant","timestamp":"%s","cwd":"%s","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"%s"}}]}}\n' "$now" "$1" "$2"; }
 {
-    callc /h/moodle-envs/vass/moodle 'docker exec db psql -U moodle -c 1'
+    callc /h/moodle-envs/acme/moodle 'docker exec db psql -U moodle -c 1'
     callc /h 'cd ~/moodle-envs/4.5 && docker compose exec -T db psql -U moodle'
     callc /h 'docker exec moodle45-app-1 php admin/cli/purge_caches.php'
     callc /h 'docker exec t456-godot ps -eo pid,etime,args'
@@ -95,11 +96,13 @@ callc() { printf '{"type":"assistant","timestamp":"%s","cwd":"%s","message":{"co
     callc /h 'python3 -W ignore $S/mdb x'
 } > "$T/v/s/a.jsonl"
 out="$("$S" "$T/v")"
-check "$(grep '^excluded' <<<"$out")" "excluded 5: vass 3 other 2" "vass cwd, cd ~/moodle-envs/4.5, moodle45-*; ps/pgrep without php/moodle: excluded"
+check "$(grep '^excluded' <<<"$out")" "excluded 5: work 3 other 2" "acme cwd, cd ~/moodle-envs/4.5, moodle45-*; ps/pgrep without php/moodle: excluded"
 check "$(grep '^raw [0-9]' <<<"$out")" "raw 2: phpunit 0 behat 0 phpcs 0 grunt 0 psql 1 exec 1 version 0" "pgrep php and 5.2 psql stay raw"
 check "$(grep '^harness' <<<"$out")" "harness 2: mtest 1 mdb 1" "sudo -u X and python3 -W ignore skipped"
 check "$(grep '^adoption' <<<"$out")" "adoption 50% (harness 2 / 4 calls)" "ratio without excluded calls"
 check "$("$S" --help | grep -c excluded)" 1 "--help names excluded"
+mkdir -p "$T/lone"; cp -rp "$(dirname "$S")/." "$T/lone/"; printf '#!/bin/sh\nexit 1\n' > "$T/lone/mprotected"
+check "$("$T/lone/madopt" "$T/v" 2>&1; echo "rc=$?")" $'madopt: mprotected failed: refusing\nrc=2' "failing mprotected: refused rc 2, no counts"
 
 [ "$bad" = 0 ] && echo "madopt: all PASS"
 exit "$bad"

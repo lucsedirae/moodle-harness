@@ -12,12 +12,14 @@ usage: mws [--env <name>] [--user <username|id>] [--ajax] <function> [key=value|
   over them. --ajax passes ajaxonly=true (the function must have 'ajax' => true).
   --list [pattern]  print the external_functions rows whose name contains pattern (TSV)
   --env <name>      use ~/moodle-envs/<name> from any cwd ($MFIXTURE_ENVS honoured); default: the
-                    code tree holding the cwd; vass*, 4.5* and unknown names are refused
+                    code tree holding the cwd; work project (mprotected), 4.5* and unknown names are refused
 Exit: 0 ok; 1 the call raised, unknown user or no --list match; 2 no running container (mphp);
       64 usage or refusal.
 EOF
 }
 die() { echo "mws: $*" >&2; exit 64; }
+PNAMES="$("$(dirname "$(realpath "$0")")/mprotected" names)" || die "mprotected failed: refusing"
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
 here="$(cd "$(dirname "$0")" && pwd)"
 
 env="" user="" ajax=0 list=0 json="" fn="" kv=()
@@ -39,11 +41,13 @@ done
 [[ "$fn" =~ ^[A-Za-z0-9_.%-]*$ ]] || die "bad function name '$fn'"
 
 refused() { local r; r="$(realpath -m "$1")"
-    case "$r/" in */vass*|*/4.5*) die "$2 resolves to a refused env ($r; Vass and 4.5 are never touched)" ;; esac; }
+    if named "$r/"; then die "$2 resolves to a refused env ($r; the work project and 4.5 are never touched)"; fi
+    case "$r/" in */4.5*) die "$2 resolves to a refused env ($r; the work project and 4.5 are never touched)" ;; esac; }
 start="$PWD"
 if [ -n "$env" ]; then
     envs="${MFIXTURE_ENVS:-$HOME/moodle-envs}"
-    case "$env" in vass*|4.5*) die "env '$env' is refused (Vass and 4.5 are never touched)" ;;
+    named "$env" && die "env '$env' is refused (the work project and 4.5 are never touched)"
+    case "$env" in 4.5*) die "env '$env' is refused (the work project and 4.5 are never touched)" ;;
         .*|*/*) die "env '$env' is not a name under $envs" ;; esac
     [ -d "$envs/$env/www" ] || die "unknown env '$env' (no $envs/$env/www)"
     refused "$envs/$env" "env '$env'"

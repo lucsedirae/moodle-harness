@@ -30,7 +30,7 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
   `--testsuite <component>_testsuite` (a single file becomes `--filter <class>`, so base
   testcases in `tests/` load); prints failures + summary, full log path last. Run from any cwd.
   `--reset` drops the test DB (`util.php --drop`) and re-inits it; when the drop refuses ("Can not drop non-test
-  site") it drops the stray `phpu_` tables through `mdb --write` (never vass/4.5). Works from a Moodle root too.
+  site") it drops the stray `phpu_` tables through `mdb --write` (never the work project/4.5). Works from a Moodle root too.
   `--changed [base]` runs only the tests covering the git change vs base (default `HEAD` + untracked):
   changed tests, `classes/x/y.php` -> `tests/x/y_test.php`, else the whole suite; mapping printed first.
 - `$S/mtest behat [plugin-dir|file.feature|dir] [--tags X] [args]` — same for Behat (init when
@@ -54,7 +54,7 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
   line text. Exit 1 on new errors. Use it for scope-only work instead of whole-plugin
   codechecker output or hand-made `git show` base copies.
 - `$S/mfixture add|rm|with <env> <plugin-dir|component> [-- cmd]` — fixture plugins in dev envs
-  (5.2/5.3; refuses 4.5/vass): `add` copies + `upgrade.php --non-interactive`, `rm` runs
+  (5.2/5.3; refuses 4.5/the work project): `add` copies + `upgrade.php --non-interactive`, `rm` runs
   `uninstall_plugins.php --run` then deletes the dir, `with` removes it on exit, error or TERM. One lock per
   env (waits `MFIXTURE_WAIT` s, `--no-wait` rc 4); `mfixture status <env>` shows the holder and php processes
   (rc 1 busy) — use it instead of `docker exec ... ps aux`. `with` exports `MFIXTURE_DIR` and `MFIXTURE_COMP` to cmd.
@@ -67,16 +67,16 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
   `<component> <old> -> <new>` read back from the DB; exit 1 when the DB version differs. Never init.
 - `$S/mdb [--env <name>] [--write] [--json] "<sql>" [param...]` — SQL on the env DB of the cwd (pgsql/mysql from
   config.php, `{table}` -> prefix, `?` params); TSV with header; read-only transaction unless `--write`. `--env 5.2`
-  reads `~/moodle-envs/<name>` from any cwd (vass*/4.5*/unknown refused, rc 64). Instead of psql.
+  reads `~/moodle-envs/<name>` from any cwd (work project/4.5*/unknown refused, rc 64). Instead of psql.
 - `$S/mws [--env <name>] [--user <u|id>] [--ajax] <function> [key=value ...] [--json '{...}']` — call a web service
   function as a user (default admin) through `call_external_function`, no token setup; prints the JSON result or the
-  exception with debuginfo. `--list [pattern]` lists external functions. rc 64 usage/refusal (vass*/4.5*).
+  exception with debuginfo. `--list [pattern]` lists external functions. rc 64 usage/refusal (work project/4.5*).
 - `$S/mgrunt [plugin-dir]` — `grunt amd` for this plugin only, with the nvm node matching the root
   `engines.node`; lists changed amd/build files; rc 3 with the fix when no node or no `npm ci`.
 - `$S/mversion bump|resolve|check [plugin-dir]` — bump `$plugin->version` (YYYYMMDDXX), resolve a version-only
   merge conflict to max+1, check it against the `db/upgrade.php` savepoints.
 - `$S/madopt [--since 7d] [--raw [N]] [dir]` — raw vs harness calls in the transcripts (adoption ratio);
-  `--raw` lists the top raw command shapes (`bash -c`/`sh -c` broken down to the inner command); Vass and
+  `--raw` lists the top raw command shapes (`bash -c`/`sh -c` broken down to the inner command); work project and
   non-Moodle calls count as `excluded`, outside the ratio. Raw -> harness table for briefs: `~/.claude/moodle-quickref.md`.
 - `$S/mrules [plugin-dir]` — the owner's rules phpcs misses: ticket ids, suppressions, Reflection in tests,
   test class names, `#[Covers]` before 5.0 (FAIL); confirm pages, banned template classes (WARN). Exit 1 on FAIL.
@@ -91,13 +91,14 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
 - `$S/mcovers [--check|--fix] [plugin-dir]` — coverage style vs `requires`: `@covers` tags below 5.0, `#[CoversClass]`
   attributes from 5.0; `--check` prints `file:line FAIL`, `--fix` converts (idempotent); SKIP rc 3 without tests/. In `mci quick`.
 - `$S/msrc <X.Y|requires> [--fetch]` — prints a read-only core code root for a branch: a matching ~/moodle-envs tree
-  (never 4.5/vass) or a shallow clone cache; `--fetch` clones it (niced), rc 3 when absent. hook.py/event.py `--core` default.
+  (never 4.5/the work project) or a shallow clone cache; `--fetch` clones it (niced), rc 3 when absent. hook.py/event.py `--core` default.
+- `$S/mprotected names | has <value>…` — protected project names from machine config (`PROTECTED_PROJECTS`); every guard asks it.
 - `$S/msteps [words...]` — Behat step definitions of the env (cached per version + core root); `--check f.feature`
   lists undefined steps. Write features from `reference/behat.md`.
 - `$S/mmobile [plugin-dir]` — static check of `db/mobile.php` (addon key, handler methods, templates, lang;
   WARN on `{{{` in a template, CONTENT_OTHERDATA.k without k in the method's `otherdata`; NOTE when `otherdata`
   is not a lone literal array; js paths resolve after `/<type-dir>/<name>/`, core js via `msrc`).
-- `$S/mmatrix [plugin-dir] [--envs 5.2,5.3]` — `mci quick` on every running dev env (never 4.5/vass), one table.
+- `$S/mmatrix [plugin-dir] [--envs 5.2,5.3]` — `mci quick` on every running dev env (never 4.5/the work project), one table.
   `--plan` runs nothing: one row per branch from `requires` to `supported` (PHP floor, env, up/down, action).
 - `$S/mlog` (sourced) — one log home per plugin: `~/.local/state/moodle-harness/logs/<component>/`,
   pruned to 7 days / 50 logs; mtest, mci, mmatrix and the Stop hook read it.

@@ -5,6 +5,7 @@ export PYTHONDONTWRITEBYTECODE=1
 D="$(cd "$(dirname "$0")/.." && pwd)"
 H="$D/hook.py"; CORE="$D/tests/fixtures/hooks-core"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 MPC="$HOME/.moodle-plugin-ci/bin/moodle-plugin-ci"; command -v moodle-plugin-ci >/dev/null && MPC=moodle-plugin-ci
 fails=0
 ok() { echo "ok   $1"; }
@@ -224,7 +225,7 @@ MOODLE_ENVS="$T/envs" XDG_CACHE_HOME="$T/nocache" python3 "$H" "$P" '\core_cours
 
 ! grep -q 'REFUSED_ENVS' "$H" && grep -q 'msrc\.REFUSED' "$H" && ok "env scan uses msrc's REFUSED, no second list" \
     || bad "hook.py keeps its own refused-env list"
-core "$T/refused/4.5/www/public" 405; core "$T/refused/vass/www/public" 405
+core "$T/refused/4.5/www/public" 405; core "$T/refused/acme/www/public" 405
 (cd "$D" && MOODLE_ENVS="$T/refused" XDG_CACHE_HOME="$T/nocache" python3 -c "import hook; print(hook.default_core())") >"$T/out" 2>&1
 [ "$(cat "$T/out")" = "None" ] && ok "fallback scan skips the 4.5 env" || bad "refused env used: $(cat "$T/out")"
 

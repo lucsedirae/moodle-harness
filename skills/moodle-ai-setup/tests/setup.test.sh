@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline: argument checks against a fake docker in a no-network sandbox. Live: apply, check, idempotency and drift on
-# the throwaway moodle53 env only, with MOODLE_HARNESS_LIVE=1 (AISETUP_TEST_ENV may name another throwaway env; never 4.5/Vass).
+# the throwaway moodle53 env only, with MOODLE_HARNESS_LIVE=1 (AISETUP_TEST_ENV may name another throwaway env; never 4.5/the work project).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cli=$here/../ai-setup
@@ -17,13 +17,17 @@ printf '%s\n' "$@" > "$FAKE_OUT/argv"; env > "$FAKE_OUT/env"; cat > "$FAKE_OUT/s
 EOF
 chmod +x "$out/bin/docker"
 echo "sk-fixture-not-a-real-key" > "$out/key"
-sandbox=(env PATH="$out/bin:$PATH" FAKE_OUT="$out" bwrap --unshare-net --ro-bind / / --dev /dev --proc /proc --bind "$out" "$out")
+printf 'PROTECTED_PROJECTS="acme"\n' > "$out/config.env"
+sandbox=(env PATH="$out/bin:$PATH" FAKE_OUT="$out" HARNESS_CONFIG="$out/config.env" bwrap --unshare-net --ro-bind / / --dev /dev --proc /proc --bind "$out" "$out")
 spec() { grep -- '^--spec-b64=' "$out/argv" | cut -d= -f2- | base64 -d; }
 
 check "selftest: sandbox has no network" '! "${sandbox[@]}" python3 -c "import socket; socket.create_connection((\"1.1.1.1\", 443), 3)" 2>/dev/null'
 check "selftest: docker is the fake" '[ "$("${sandbox[@]}" bash -c "command -v docker")" = "$out/bin/docker" ]'
-check "refuses the vass env" '! "${sandbox[@]}" "$cli" vass --provider ollama --roles student --limit 1 2>/dev/null'
+check "refuses the acme env" '! "${sandbox[@]}" "$cli" acme --provider ollama --roles student --limit 1 2>/dev/null'
 check "refuses the 4.5 env" '! "${sandbox[@]}" "$cli" moodle45 --provider ollama --roles student --limit 1 2>/dev/null'
+mkdir -p "$out/lone"; cp -rp "$here/.." "$out/lone/moodle-ai-setup"; rm -f "$out/argv"
+"${sandbox[@]}" "$out/lone/moodle-ai-setup/ai-setup" moodle53 --provider ollama --roles student --limit 1 2>/dev/null && rc=0 || rc=$?
+check "refuses when mprotected is missing (rc 2, no docker call)" '[ "$rc" = 2 ] && [ ! -e "$out/argv" ]'
 check "needs provider, roles and limit" '! "${sandbox[@]}" "$cli" moodle53 --provider ollama --limit 3 2>/dev/null'
 check "limit must be a positive integer" '! "${sandbox[@]}" "$cli" moodle53 --provider ollama --roles student --limit 0 2>/dev/null'
 "${sandbox[@]}" "$cli" moodle53 --provider ollama --roles editingteacher,teacher --limit 20 --apikey-file "$out/key"
@@ -42,7 +46,9 @@ fi
 if ! docker ps --format '{{.Names}}' | grep -qx "$live-app-1"; then
   echo "FAIL live: $live-app-1 is not running"; exit 1
 fi
-case $live in moodle45*|*vass*) echo "FAIL live env $live is a customer site"; exit 1 ;; esac
+case $live in moodle45*) echo "FAIL live env $live is a customer site"; exit 1 ;; esac
+rc=0; "$here/../../moodle-ci/scripts/mprotected" has "$live" || rc=$?
+[ "$rc" = 1 ] || { echo "FAIL live env $live is a customer site"; exit 1; }
 run() { "$cli" "$live" --provider ollama --roles editingteacher --limit 20 > "$out/run.txt"; }
 php() { docker exec -u www-data -w /var/www/html "$live-app-1" php -r "define('CLI_SCRIPT', 1); require 'config.php'; $1"; }
 run

@@ -96,7 +96,7 @@ exists** — never overwrites; generate into a fresh location and merge.
   from get_config, 0 keeps all; default 30 days) with a seeded test.
 - `python3 ~/.claude/skills/moodle-pluginskel/hook.py <plugin-dir> <hook-class|legacy-callback> [--core
   <root>]` — callback in `classes/hook_callbacks.php`, `db/hooks.php` entry, version bump. `--core` defaults to the
-  `$S/msrc` tree of `$plugin->requires` (else the newest non-Vass env), so a 4.5 plugin resolves against 4.5.
+  `$S/msrc` tree of `$plugin->requires` (else the newest non-protected env), so a 4.5 plugin resolves against 4.5.
   A hook class missing from that tree is rc 1 naming class and branch; `--force` writes it with a warning.
 - `python3 ~/.claude/skills/moodle-pluginskel/event.py <plugin-dir> <target_action> --crud c|r|u|d --edulevel
   teaching|participating|other [--objecttable T] [--observe '\core\event\x' [--emit | --table T]]` —

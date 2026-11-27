@@ -22,8 +22,11 @@ EOF
 env=${1:-}
 case $env in ''|-h|--help) usage; exit 2 ;; esac
 shift
+PNAMES=$("$here/../moodle-ci/scripts/mprotected" names) || { echo "ai-setup: mprotected failed: refusing" >&2; exit 2; }
+named() { local n; for n in $PNAMES; do case "${1,,}" in *"$n"*) return 0 ;; esac; done; return 1; }
+if named "$env"; then echo "ai-setup: refusing $env (customer site; use a throwaway env)" >&2; exit 2; fi
 case $env in
-  moodle45*|*vass*) echo "ai-setup: refusing $env (customer site; use a throwaway env)" >&2; exit 2 ;;
+  moodle45*) echo "ai-setup: refusing $env (customer site; use a throwaway env)" >&2; exit 2 ;;
   moodle[0-9]*) ;;
   *) echo "ai-setup: env must look like moodle53, got '$env'" >&2; exit 2 ;;
 esac

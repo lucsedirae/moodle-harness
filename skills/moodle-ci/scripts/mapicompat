@@ -2,8 +2,8 @@
 """Flag core APIs a plugin uses that its $plugin->requires branch does not have yet, or that a later branch removed.
 
 Usage: mapicompat [plugin-dir] [--upgrading FILE] [--since X.Y] [--removed [--until X.Y]]
-  (default: $PWD; FILE: UPGRADING.md of the newest env under $MFIXTURE_ENVS (~/moodle-envs), 4.5*/vass*
-  never read; --since overrides requires). Symbols come from `## X.Y` > `#### Added` bullets: Class,
+  (default: $PWD; FILE: UPGRADING.md of the newest env under $MFIXTURE_ENVS (~/moodle-envs), 4.5* and non-X.Y names
+  (the work project) never read; --since overrides requires). Symbols come from `## X.Y` > `#### Added` bullets: Class,
   Class::method(), function(), hook classes; Behat, CSS and CLI bullets/blocks are skipped. Uses are searched
   in the plugin's *.php with comments stripped, vendor/ and node_modules/ skipped.
   Prints `file:line symbol added in X.Y (MDL-n)` for symbols added after the requires branch; a `->method(`

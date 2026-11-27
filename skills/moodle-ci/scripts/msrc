@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print a read-only Moodle code root for a branch (X.Y) or a $plugin->requires version.
 Usage: msrc <X.Y|requires> [--fetch]
-  Reuses a ~/moodle-envs env whose version.php $branch matches (never 4.5 or vass), else
+  Reuses a ~/moodle-envs env whose version.php $branch matches (never 4.5 or the work project), else
   ${XDG_CACHE_HOME:-~/.cache}/moodle-harness/src/MOODLE_<XYY>_STABLE.
   --fetch  git clone --depth 1 that branch into the cache (nice -n 19) when no tree is found.
 Env: MOODLE_ENVS overrides ~/moodle-envs (tests).
@@ -20,13 +20,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "moodle-pluginskel"
 from generate import REQUIRES  # noqa: E402
 
 REMOTE = "https://github.com/moodle/moodle.git"
-REFUSED = re.compile(r"^4\.5$|vass")
 BRANCH = re.compile(r"^\$branch\s*=\s*'(\d+)';", re.M)
 
 
 def die(rc, msg):
     print(f"msrc: {msg}", file=sys.stderr)
     sys.exit(rc)
+
+
+def refused():
+    """Regex of env names never reused: 4.5 and the protected projects (mprotected); rc 3 when the helper fails."""
+    try:
+        names = subprocess.run([str(Path(__file__).resolve().parent / "mprotected"), "names"],
+                               capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        die(3, "mprotected failed: refusing")
+    return re.compile("|".join([r"^4\.5$"] + [re.escape(n) for n in names]), re.I)
+
+
+def __getattr__(name):
+    """msrc.REFUSED for importers, read on first use."""
+    if name == "REFUSED":
+        globals()["REFUSED"] = refused()
+        return globals()["REFUSED"]
+    raise AttributeError(name)
 
 
 def stop(signum, _frame):
@@ -64,8 +81,9 @@ def main():
     major, minor = branch.split(".")
     code = f"{major}{int(minor):02d}"
     envs = Path(os.environ.get("MOODLE_ENVS") or Path.home() / "moodle-envs")
+    skip = refused()
     for env in sorted(envs.iterdir()) if envs.is_dir() else []:
-        if env.is_dir() and not REFUSED.search(env.name):
+        if env.is_dir() and not skip.search(env.name):
             root = code_root(env / "www", code)
             if root:
                 print(root)
