@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# mprotected names | has <value>... — protected project names from machine config; has: rc 0 when a value holds one.
+conf="${HARNESS_CONFIG:-$HOME/.config/pc-harness/config.env}"
+names() { [ -r "$conf" ] || return 0; (set +u; unset PROTECTED_PROJECTS; . "$conf" >/dev/null 2>&1; printf '%s\n' ${PROTECTED_PROJECTS:-}) | tr '[:upper:]' '[:lower:]'; }
+case "${1:-}" in
+  names) names ;;
+  has) shift; for n in $(names); do for v in "$@"; do case "${v,,}" in *"$n"*) exit 0 ;; esac; done; done; exit 1 ;;
+  *) echo "usage: mprotected names | has <value>..." >&2; exit 2 ;;
+esac
