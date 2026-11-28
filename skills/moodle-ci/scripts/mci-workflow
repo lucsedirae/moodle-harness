@@ -13,7 +13,7 @@ import os
 import re
 import sys
 
-INSTALL_SH = os.path.expanduser("~/.claude/skills/moodle-install/install.sh")
+INSTALL_SH = os.path.expanduser("~/.codex/skills/moodle-install/install.sh")
 BRANCHING = {"4.1": 20221128, "4.2": 20230424, "4.3": 20231009, "4.4": 20240422, "4.5": 20241007,
              "5.0": 20250414, "5.1": 20251006, "5.2": 20260420, "5.3": 20261005}
 PHP_MIN = {"4.1": "7.4", "4.2": "8.0", "4.3": "8.0", "4.4": "8.1", "4.5": "8.1",

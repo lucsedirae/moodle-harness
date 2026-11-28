@@ -6,10 +6,10 @@ description: Timed Moodle upgrade rehearsal on a throwaway site (default 4.5 -> 
 # moodle-upgrade-rehearsal — timed upgrade + rollback on a throwaway site
 
 ```bash
-S=~/.claude/skills/moodle-upgrade-rehearsal/rehearse.sh
+S=~/.codex/skills/moodle-upgrade-rehearsal/rehearse.sh
 $S all                    # up -> run -> rollback -> report (~/drop/money/samples/rehearsal-4.5-to-5.3.md)
 $S down                   # remove the throwaway env (containers, volumes, ~/moodle-envs/4.5-rehearsal)
-bash ~/.claude/skills/moodle-upgrade-rehearsal/tests/guard.test.sh   # guard selftest on a fixture HOME
+bash ~/.codex/skills/moodle-upgrade-rehearsal/tests/guard.test.sh   # guard selftest on a fixture HOME
 ```
 
 - Own compose project `moodle45r`, port 127.0.0.1:8145, dir `~/moodle-envs/4.5-rehearsal`. It never uses `/moodle-install 4.5`: that writes project `moodle45` and would recreate the work project containers.

@@ -9,7 +9,7 @@ Run the installer with the user's arguments and relay its final summary (site UR
 containers, ports). It refuses (exit 3) an env dir or compose project that already exists; `--new-name <x>` makes a fresh dir and project `<x>`. An install that stopped part way (`<env>/.install-incomplete` left, e.g. composer failing 3 tries 20 s apart) resumes when the same command runs again, keeping its ports, compose file and config. It never acts on `~/moodle-envs/4.5`, project `moodle45` or any path or project holding a protected name (`mprotected`; the work project site), whatever the flags.
 
 ```bash
-~/.claude/skills/moodle-install/install.sh $ARGUMENTS
+~/.codex/skills/moodle-install/install.sh $ARGUMENTS
 ```
 
 ## What it does

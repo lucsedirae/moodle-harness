@@ -3,8 +3,8 @@
 ## Every task follows this workflow
 
 1. **Research the docs first** so the code follows the official API; read the top pages of
-   `python3 ~/.claude/skills/moodle-docs/search.py "<2-4 short specific terms>"`.
-2. **Read the coding style** before writing or reviewing PHP: `~/.claude/moodle-coding-style.md`.
+   `python3 ~/.codex/skills/moodle-docs/search.py "<2-4 short specific terms>"`.
+2. **Read the coding style** before writing or reviewing PHP: `~/.codex/moodle-coding-style.md`.
 3. **End check**: `/moodle-ci` `mci auto` (the checks the change class needs; the Stop hook asks for a
    run after a PHP change); `mci full` before a release.
 4. **Ship a manual-test fixture script and `testing-instructions.md`** ("Manual test data") so the
@@ -12,8 +12,8 @@
 
 ## Harness scripts
 
-`S=~/.claude/skills/moodle-ci/scripts` (not on PATH; each has `--help`). Raw command ->
-harness table: `~/.claude/moodle-quickref.md`.
+`S=~/.codex/skills/moodle-ci/scripts` (not on PATH; each has `--help`). Raw command ->
+harness table: `~/.codex/moodle-quickref.md`.
 
 - `$S/mci` runs each `/moodle-ci` step on the host or in the discovered container;
   `$S/mphpcompat`, `$S/mapicompat` (PHP/API compatibility). `$S/mdb "<sql>"` (env DB,
@@ -124,13 +124,13 @@ Every fixture ships one, **short**, for a developer walking the scenario by hand
 
 ## Tips file
 
-- Check `~/.claude/moodle-tips.md` before deep-debugging: known gotchas with their fixes.
+- Check `~/.codex/moodle-tips.md` before deep-debugging: known gotchas with their fixes.
 - A solved non-obvious problem that would save a future session time goes there: symptom in bold,
   why (file/class), the fix; not what the docs or code make obvious.
 
 ## Moodle App (mobile)
 
-- The official app (moodleapp, Ionic/Angular): `~/.claude/moodleapp-instructions.md`; the PHP rules
+- The official app (moodleapp, Ionic/Angular): `~/.codex/moodleapp-instructions.md`; the PHP rules
   above (code checker, PHPUnit, containers) do not apply there.
 - Plugin side (`db/mobile.php`, `classes/output/mobile.php`): its "Plugin side" section; check with
   `$S/mmobile`.

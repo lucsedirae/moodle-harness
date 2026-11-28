@@ -32,7 +32,7 @@ comp="$(grep -hoP "\\\$plugin->component\s*=\s*['\"]\K[^'\"]+" "$plugin/version.
 want="$(grep -vE '^\s*(//|#|/\*)' "$plugin/version.php" | grep -oP '\$plugin->version\s*=\s*\K[0-9.]+' | head -1)"
 [ -n "$comp" ] && [ -n "$want" ] || die 2 "no \$plugin->component/version in $plugin/version.php"
 
-IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$plugin") \
+IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$plugin") \
     || die 2 "no running Moodle container mounts $plugin (its env is stopped?)"
 
 dbver() {

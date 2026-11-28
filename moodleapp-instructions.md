@@ -48,7 +48,7 @@ web URL on the login screen. The site needs mobile web services on; the default
 is off on http sites (`is_https() ? 1 : 0`):
 
 ```bash
-cd <env code tree> && ~/.claude/skills/moodle-ci/scripts/mexec \
+cd <env code tree> && ~/.codex/skills/moodle-ci/scripts/mexec \
   admin/cli/cfg.php --name=enablemobilewebservice --set=1
 ```
 
@@ -57,10 +57,10 @@ cd <env code tree> && ~/.claude/skills/moodle-ci/scripts/mexec \
 Docs: `~/.moodle-devdocs/general/app/development/plugins-development-guide/`
 (`index.md`, `api-reference.md`, `examples/`, `troubleshooting.md`).
 
-Scaffold, check, serve (`S=~/.claude/skills/moodle-ci/scripts`):
+Scaffold, check, serve (`S=~/.codex/skills/moodle-ci/scripts`):
 
 ```bash
-python3 ~/.claude/skills/moodle-pluginskel/mobile.py <plugin> \
+python3 ~/.codex/skills/moodle-pluginskel/mobile.py <plugin> \
   --delegate CoreMainMenuDelegate [--handler <h>] [--table <t> --cols a,b] \
   [--capability <cap>]   # writes templates/mobileapp/<h>.mustache + tests/output/mobile_test.php
 $S/mmobile <plugin>     # static check of db/mobile.php, exit 1 on FAIL

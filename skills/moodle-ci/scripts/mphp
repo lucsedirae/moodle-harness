@@ -21,7 +21,7 @@ elif [ -f "$1" ]; then code="$(cat -- "$1")"; file="$1"
 else code="$1"
 fi
 
-IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$PWD") \
+IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$PWD") \
     || { echo "mphp: no running Moodle container mounts $PWD (not inside a Moodle code tree, or its env is stopped)" >&2; exit 2; }
 
 if perl -0777 -ne 's{/\*.*?\*/}{}gs; s{(?://|\#(?!\[))[^\n]*}{}g;

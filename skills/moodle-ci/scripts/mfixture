@@ -45,7 +45,7 @@ envroot() {
     root="$(realpath -e "$ENVS/$env/www" 2>/dev/null)" || die 3 "no env dir $ENVS/$env/www"
     case "${root,,}" in */4.5*) die 3 "refused path $root";; esac
     named "$root" && die 3 "refused path $root"
-    IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$root") || die 3 "no running container mounts $root"
+    IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$root") || die 3 "no running container mounts $root"
     ROOT="$root"
 }
 dx() { docker exec "$C" bash -c "cd '$D' && $1"; }

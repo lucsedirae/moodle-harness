@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count raw vs harness Moodle calls in Claude transcripts (subagents included) and print the ratio.
 
-Usage: madopt [--since 7d] [--raw [N]] [dir]   dir: default ~/.claude/projects; --since N d|h|m or "all".
+Usage: madopt [--since 7d] [--raw [N]] [dir]   dir: default ~/.codex/projects; --since N d|h|m or "all".
 --raw [N]: also print the top N (default 10) raw command shapes with counts.
 Raw: phpunit, behat, phpcs/phpcbf, docker exec, psql/mysql, grunt, Edit/Write of version.php.
 Not in the ratio, counted as excluded: work (cwd or command names ~/moodle-envs/4.5|<work project>* or moodle45-*),
@@ -176,7 +176,7 @@ def classify(cmd):
 
 
 def main(argv):
-    since, root, top = "7d", os.path.expanduser("~/.claude/projects"), 0
+    since, root, top = "7d", os.path.expanduser("~/.codex/projects"), 0
     args = list(argv)
     while args:
         a = args.pop(0)

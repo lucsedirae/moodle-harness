@@ -127,7 +127,7 @@ if js == "1" and len(kws) > 1: die("--json takes one statement")
 sys.stdout.write("".join(out))
 ' "$dbtype" "$prefix" "$write" "$json" "$@")" || exit 64
 
-IFS=$'\t' read -r app _ < <("$HOME/.claude/hooks/moodle-container.sh" "$start") \
+IFS=$'\t' read -r app _ < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$start") \
     || die "no running Moodle container mounts $start (its env is stopped?)"
 proj="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$app" 2>/dev/null)"
 db="$(docker ps --filter "label=com.docker.compose.project=$proj" \

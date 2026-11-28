@@ -1,6 +1,6 @@
 # Moodle harness quick reference: instead of raw, use
 
-S=~/.claude/skills/moodle-ci/scripts (not on PATH; run from inside the plugin dir; each has --help)
+S=~/.codex/skills/moodle-ci/scripts (not on PATH; run from inside the plugin dir; each has --help)
 
 | Instead of | Use |
 |---|---|
