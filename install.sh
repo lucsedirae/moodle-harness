@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Install the Moodle harness files into ~/.claude. Idempotent (plain file copy).
-# After running this, open Claude Code and run /set-moodle-harness to provision the
-# machine (install moodle-plugin-ci, wire the hooks into settings.json, verify).
-set -e
+# Install the Moodle harness into Codex. The installer owns only the files it
+# copies and does not edit config.toml or other user configuration.
+set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-DEST="$HOME/.claude"
-DOCS=(CLAUDE.md moodle-guidelines.md moodle-coding-style.md moodle-tips.md moodle-quickref.md moodleapp-instructions.md)
+DEST="${CODEX_HOME:-$HOME/.codex}"
+DOCS=(AGENTS.md moodle-guidelines.md moodle-coding-style.md moodle-tips.md moodle-quickref.md moodleapp-instructions.md)
+SKILLS=(i-have-adhd moodle-ai-setup moodle-ci moodle-docs moodle-guidelines moodle-install moodle-pluginskel moodle-upgrade-audit moodle-upgrade-rehearsal moodle-web set-moodle-harness)
 
-mkdir -p "$DEST/hooks" "$DEST/skills"
-cp -p  "$SRC"/hooks/*.sh        "$DEST/hooks/"
-cp -pr "$SRC"/skills/*          "$DEST/skills/"
+mkdir -p "$DEST/skills"
+for skill in "${SKILLS[@]}"; do
+    cp -pr "$SRC/skills/$skill" "$DEST/skills/"
+done
 for d in "${DOCS[@]}"; do
     if [ -f "$DEST/$d" ] && ! cmp -s "$SRC/$d" "$DEST/$d"; then
         cp -p "$DEST/$d" "$DEST/$d.bak"
@@ -18,8 +19,6 @@ for d in "${DOCS[@]}"; do
     fi
     cp -p "$SRC/$d" "$DEST/"
 done
-chmod +x "$DEST"/hooks/*.sh
 
 echo "Moodle harness files installed into $DEST"
-echo "Next: in Claude Code, run /set-moodle-harness to finish provisioning."
-echo "Optional: merge settings.example.json into ~/.claude/settings.json for the same UI prefs."
+echo "Next: ask Codex to use the set-moodle-harness skill to verify optional host tooling and sync Moodle developer docs."
