@@ -40,7 +40,7 @@ ver="$(grep -oP '^\$version\s*=\s*\K[0-9.]+' "$vf" 2>/dev/null)" || die 3 "no \$
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/moodle-harness/steps-$ver-$(printf %s "$root" | sha1sum | cut -c1-8).txt"
 for f in "${cache%/*}"/steps-*.txt; do [[ "${f##*/}" =~ ^steps-[0-9.]+\.txt$ ]] && rm -f -- "$f"; done
 if [ "$refresh" = 1 ] || [ ! -s "$cache" ] || [ "$vf" -nt "$cache" ]; then
-    IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$root") \
+    IFS=$'\t' read -r C D < <($(dirname "$0")/moodle-container.sh "$root") \
         || die 3 "no running Moodle container mounts $root; start the env"
     mkdir -p "$(dirname "$cache")"
     tmp="$(mktemp "$cache.XXXXXX")" || die 3 "cannot write beside $cache"

@@ -10,6 +10,8 @@ now() { echo "${EPOCHREALTIME/[.,]/}"; }
 mkdir -p "$T/repo/tests" "$T/shared"
 cp "$here/run.sh" "$T/repo/tests/run.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/repo/tests/no-machine-values.test.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/repo/tests/codex-install.test.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/repo/tests/no-claude-references.test.sh"
 R="$T/repo/tests/run.sh"
 export RUN_TEST_SHARED="$T/shared"
 mk() { mkdir -p "$T/$1/moodle-x/tests"; printf '#!/usr/bin/env bash\n%s\n' "$3" > "$T/$1/moodle-x/tests/$2.test.sh"; }
@@ -43,6 +45,11 @@ check "$rc $(grep -c 'FAIL not alone' <<<"$out")" "1 1" "control: without the ma
 mk one a 'sleep 0.5'; mk one b 'sleep 0.5'
 t0=$(now); out=$(bash "$R" -j 1 "$T/one"); rc=$?; ms=$(( ($(now) - t0) / 1000 ))
 check "$rc $([ "$ms" -ge 1000 ] && echo serial || echo "${ms}ms")" "0 serial" "-j 1: one file at a time"
+
+mkdir -p "$T/home/.codex/skills"
+cp -R "$T/one/moodle-x" "$T/home/.codex/skills/"
+out=$(HOME="$T/home" bash "$R"); rc=$?
+check "$rc $(tail -1 <<<"$out" | grep -o green)" "0 green" "default skills root is Codex"
 
 out=$(bash "$R" -j 0 "$T/one" 2>&1); check "$? $(grep -c usage <<<"$out")" "2 1" "-j 0: usage, rc 2"
 mkdir -p "$T/empty"; out=$(bash "$R" "$T/empty"); check "$? $(grep -c 'FAIL no skill test files' <<<"$out")" "1 1" "no test files: rc 1"

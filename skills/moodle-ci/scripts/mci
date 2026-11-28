@@ -63,7 +63,7 @@ done
 MPC="$(command -v moodle-plugin-ci || echo "$HOME/.moodle-plugin-ci/bin/moodle-plugin-ci")"
 mpcdir=""; [ -x "$MPC" ] && mpcdir="$(dirname "$(dirname "$(realpath "$MPC")")")"
 C="" D=""
-[ "$mode" = full ] && [ -n "$root" ] && IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$root")
+[ "$mode" = full ] && [ -n "$root" ] && IFS=$'\t' read -r C D < <($(dirname "$0")/moodle-container.sh "$root")
 CMPC=/tmp/mci-mpc
 TCH="$(command -v test-changes || echo "$HOME/agents/bin/test-changes")"
 

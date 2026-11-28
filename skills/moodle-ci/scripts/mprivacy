@@ -268,7 +268,7 @@ until [ -f "$hostroot/vendor/bin/phpunit" ] || { [ -f "$hostroot/config.php" ] &
     [ "$hostroot" = / ] && nocont "no Moodle root (vendor/) above $plugin"
     hostroot="$(dirname "$hostroot")"
 done
-IFS=$'\t' read -r C D < <("1000 65534 65534 65534 65534 65534 65534 65534 65534 65534 65534 1000dirname "-e")/moodle-container.sh" "$hostroot") || nocont "no running container mounts $hostroot; start the env"
+IFS=$'\t' read -r C D < <($(dirname "$0")/moodle-container.sh "$hostroot") || nocont "no running container mounts $hostroot; start the env"
 test="public/privacy/tests/privacy/provider_test.php"
 [ -f "$hostroot/$test" ] || test="privacy/tests/provider_test.php"
 [ -f "$hostroot/$test" ] || nocont "no core privacy provider_test.php under $hostroot"
