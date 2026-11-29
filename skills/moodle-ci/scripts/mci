@@ -176,7 +176,7 @@ for s in "${STEPS[@]}"; do
     echo "== $name: running"
     if [ -z "$reason" ]; then
         if [ "$verbose" = 1 ]; then
-            run_step "$name" "$place" 2>&1 | tee "$L.$name"; rc=${PIPESTATUS[0]}
+            run_step "$name" "$place" > >(tee "$L.$name") 2>&1; rc=$?
         else
             run_step "$name" "$place" >"$L.$name" 2>&1; rc=$?
         fi
