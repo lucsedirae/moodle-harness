@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Runs every harness test file under nice -n 19, N at a time, one line each in file order; live Docker parts only with MOODLE_HARNESS_LIVE=1.
-# Usage: tests/run.sh [-j N] [skills-dir]   (default: -j 4, -j 1 with MOODLE_HARNESS_LIVE=1; ~/.claude/skills)
+# Usage: tests/run.sh [-j N] [skills-dir]   (default: -j 4, -j 1 with MOODLE_HARNESS_LIVE=1; ~/.codex/skills)
 # A test file with a "# harness: serial" line runs alone.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 par=4; [ "${MOODLE_HARNESS_LIVE:-}" = 1 ] && par=1
 [ "${1:-}" = -j ] && { par=${2:-}; shift 2 || true; }
 [[ $par =~ ^[1-9][0-9]*$ ]] || { echo "usage: tests/run.sh [-j N] [skills-dir]" >&2; exit 2; }
-skills=${1:-$HOME/.claude/skills}
+skills=${1:-$HOME/.codex/skills}
 T=$(mktemp -d "${TMPDIR:-/tmp}/harness-run-XXXX"); trap 'rm -rf "$T"' EXIT
 red=0
 found=0
@@ -55,6 +55,8 @@ for f in "$skills"/moodle-*/tests/*.test.sh "$skills"/set-moodle-harness/tests/*
 done
 [ $found -gt 0 ] || { echo "FAIL no skill test files under $skills"; red=1; }
 run tests/no-machine-values.test.sh "$here/no-machine-values.test.sh" "$(dirname "$here")"
+run tests/codex-install.test.sh "$here/codex-install.test.sh" "$(dirname "$here")"
+run tests/no-claude-references.test.sh "$here/no-claude-references.test.sh" "$(dirname "$here")"
 wait; flush
 
 printf 'slowest: %s\n' "$(sort -rn "$T/times" | head -5 | awk '{printf "%s%s %ss", (NR > 1 ? ", " : ""), $2, $1}')"

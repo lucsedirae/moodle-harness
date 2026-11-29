@@ -7,7 +7,7 @@ description: Instant offline Moodle developer docs (local moodledev.io mirror). 
 
 The full moodledev.io markdown source lives at `~/.moodle-devdocs` — read it locally instead
 of fetching the website. If the directory is missing, run
-`bash ~/.claude/skills/moodle-docs/sync.sh` first (also refreshes a stale mirror).
+`bash ~/.codex/skills/moodle-docs/sync.sh` first (also refreshes a stale mirror).
 
 ## URL ↔ file mapping
 
@@ -26,12 +26,12 @@ in-dev branch or when the branch has no `versioned_docs` snapshot.
 1. **Ranked search (preferred)** — BM25 over the whole mirror, prints the top pages with
    matching snippets and line numbers:
    ```bash
-   python3 ~/.claude/skills/moodle-docs/search.py "hook listener callback"
-   python3 ~/.claude/skills/moodle-docs/search.py --version 5.1 "file storage"
+   python3 ~/.codex/skills/moodle-docs/search.py "hook listener callback"
+   python3 ~/.codex/skills/moodle-docs/search.py --version 5.1 "file storage"
    ```
    `--version X.Y` searches a stable snapshot instead of the in-dev `docs/`; a version newer
    than the newest snapshot (e.g. 5.3) searches `docs/` and prints a one-line note. Test:
-   `bash ~/.claude/skills/moodle-docs/tests/search.test.sh`. Query tips:
+   `bash ~/.codex/skills/moodle-docs/tests/search.test.sh`. Query tips:
    - Use 2–4 short, specific domain terms ("activity module", "privacy provider",
      "scheduled task") — full sentences and generic words (create, new, plugin, moodle,
      how) dilute the ranking.

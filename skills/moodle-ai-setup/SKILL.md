@@ -6,9 +6,9 @@ description: Set up a Moodle 4.5+ site's AI subsystem idempotently. Use for "AI 
 # moodle-ai-setup - provider, placements, roles, limits, policy
 
 ```bash
-~/.claude/skills/moodle-ai-setup/ai-setup moodle53 --provider ollama --roles editingteacher --limit 20
-~/.claude/skills/moodle-ai-setup/ai-setup moodle53 --check          # exit 1 and `drift` lines when a value moved
-bash ~/.claude/skills/moodle-ai-setup/tests/setup.test.sh           # fake docker offline + live on moodle53
+~/.codex/skills/moodle-ai-setup/ai-setup moodle53 --provider ollama --roles editingteacher --limit 20
+~/.codex/skills/moodle-ai-setup/ai-setup moodle53 --check          # exit 1 and `drift` lines when a value moved
+bash ~/.codex/skills/moodle-ai-setup/tests/setup.test.sh           # fake docker offline + live on moodle53
 ```
 
 - Options: `--site-limit N` (default 10 x `--limit`), `--endpoint URL` (Ollama default `http://127.0.0.1:11434`),

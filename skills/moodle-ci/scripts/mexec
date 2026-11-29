@@ -19,7 +19,7 @@ EOF
 }
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 [ $# -ge 1 ] || { echo "usage: mexec <script.php|cmd> [args...]  (run from inside a Moodle code tree)" >&2; exit 2; }
-IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$PWD") \
+IFS=$'\t' read -r C D < <($(dirname "$0")/moodle-container.sh "$PWD") \
     || { echo "mexec: no running Moodle container mounts $PWD (not inside a Moodle code tree, or its env is stopped)" >&2; exit 2; }
 [[ "$1" == *.php ]] && set -- php "$@"
 t=(-i); [ -t 0 ] && [ -t 1 ] && t=(-it)

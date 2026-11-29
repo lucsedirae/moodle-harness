@@ -251,7 +251,7 @@ def main():
         print(generator)
     elif ptype == "mod":
         print(f"kept {generator}")
-    print(f"check: ~/.claude/skills/moodle-ci/scripts/msteps --check {feature}")
+    print(f"check: ~/.codex/skills/moodle-ci/scripts/msteps --check {feature}")
 
 
 if __name__ == "__main__":

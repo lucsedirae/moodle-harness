@@ -93,7 +93,7 @@ for r in m.branches(sys.argv[2], m.install_table()):
         if [ -z "$env" ]; then refused "$v" && env=refused || env=none
         else
             sec="$(lastsec "$v" "$(realpath -e "$env/www")")"
-            if "$HOME/.claude/hooks/moodle-container.sh" "$(realpath -e "$env/www")" >/dev/null 2>&1; then state=up act=run
+            if $(dirname "$0")/moodle-container.sh "$(realpath -e "$env/www")" >/dev/null 2>&1; then state=up act=run
             else state=down act="start env"; fi
         fi
         printf '%-6s %-4s %-28s %-5s %4s  %s\n' "$v" "$php" "$env" "$state" "$sec" "$act"
@@ -111,7 +111,7 @@ else
         r="$(realpath -e "$w")" || continue
         case "${r,,}" in */4.5*) continue;; esac
         named "$r" && continue
-        "$HOME/.claude/hooks/moodle-container.sh" "$r" >/dev/null 2>&1 && envs+=("$e")
+        $(dirname "$0")/moodle-container.sh "$r" >/dev/null 2>&1 && envs+=("$e")
     done
 fi
 [ ${#envs[@]} -gt 0 ] || die 2 "no running env under $ENVS"

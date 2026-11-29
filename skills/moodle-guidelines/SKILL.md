@@ -1,20 +1,20 @@
 ---
 name: moodle-guidelines
-description: Load the full Moodle harness context on demand (guidelines, tips, coding style). Use when the user asks to load the Moodle guidelines, rules or harness context, when the SessionStart hook missed a Moodle project (plugin outside the cwd, unusual layout), or after context was lost.
+description: Load the full Moodle harness context on demand (guidelines, tips, coding style). Use when the user asks to load the Moodle guidelines, rules or harness context, for a plugin outside the current directory, or after context was lost.
 ---
 
 # Moodle harness context
 
-These rules are mandatory for the rest of the session. When code is complete, run `/moodle-ci`.
+These rules are mandatory for the rest of the session. When code is complete, use the `moodle-ci` skill.
 
 ## Guidelines
 
-!`cat "$HOME/.claude/moodle-guidelines.md"`
+Read `$HOME/.codex/moodle-guidelines.md` completely.
 
 ## Tips
 
-!`cat "$HOME/.claude/moodle-tips.md"`
+Read `$HOME/.codex/moodle-tips.md` completely.
 
 ## Coding style
 
-!`cat "$HOME/.claude/moodle-coding-style.md"`
+Read `$HOME/.codex/moodle-coding-style.md` completely before writing PHP.

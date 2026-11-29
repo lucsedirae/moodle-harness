@@ -6,10 +6,10 @@ description: Audit a Moodle site's add-on plugins for an upgrade. Use for "plugi
 # moodle-upgrade-audit — plugin list to keep / replace / remove
 
 ```bash
-python3 ~/.claude/skills/moodle-upgrade-audit/audit.py --container moodle52-app-1 --label "Moodle 5.2 demo site" \
+python3 ~/.codex/skills/moodle-upgrade-audit/audit.py --container moodle52-app-1 --label "Moodle 5.2 demo site" \
   --md ~/drop/money/samples/upgrade-audit-5.2.md --html ~/drop/money/samples/upgrade-audit-5.2.html
-python3 ~/.claude/skills/moodle-upgrade-audit/audit.py --plugins site.json --target 5.3 --html out.html   # a customer's list
-bash ~/.claude/skills/moodle-upgrade-audit/tests/audit.test.sh                                          # fixtures, no network
+python3 ~/.codex/skills/moodle-upgrade-audit/audit.py --plugins site.json --target 5.3 --html out.html   # a customer's list
+bash ~/.codex/skills/moodle-upgrade-audit/tests/audit.test.sh                                          # fixtures, no network
 ```
 
 - Never point `--container` at the 4.5 / work project env (customer code); money demos use 5.2 or a fresh env.

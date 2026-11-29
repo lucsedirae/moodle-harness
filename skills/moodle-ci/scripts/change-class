@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Classify a plugin's uncommitted Git changes for mci auto.
+set -euo pipefail
+
+repo=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --repo) repo=${2:-}; shift 2;;
+        -h|--help) echo "usage: change-class --repo PLUGIN"; exit 0;;
+        *) echo "change-class: usage: change-class --repo PLUGIN" >&2; exit 2;;
+    esac
+done
+[ -n "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || {
+    echo "change-class: --repo must be a Git repository" >&2; exit 2;
+}
+
+mapfile -t files < <({ git -C "$repo" diff --name-only HEAD --; git -C "$repo" ls-files --others --exclude-standard; } | sort -u)
+[ "${#files[@]}" -gt 0 ] || { echo "class: none"; exit 0; }
+
+class=docs
+rank=1
+setclass() {
+    local next=$1 nextrank=$2
+    [ "$nextrank" -gt "$rank" ] && { class=$next; rank=$nextrank; }
+}
+for file in "${files[@]}"; do
+    case "$file" in
+        db/access.php|db/services.php|classes/privacy/*|privacy/*) setclass security 5;;
+        db/*|version.php) setclass schema 4;;
+        templates/*|styles/*|*.css|*.scss|amd/src/*) setclass ui 2;;
+        lang/*|pix/*|*.md|*.txt) :;;
+        *.php|*.js|tests/*) setclass logic 3;;
+        *) setclass full 6;;
+    esac
+    if git -C "$repo" diff --no-ext-diff -U0 HEAD -- "$file" 2>/dev/null | grep -Eq '^\+[^+].*\brequire_capability[[:space:]]*\('; then
+        setclass security 5
+    elif [ -f "$repo/$file" ] && grep -Eq '\brequire_capability[[:space:]]*\(' "$repo/$file"; then
+        setclass security 5
+    fi
+done
+echo "class: $class"

@@ -20,7 +20,7 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
 
 ## Scripts (use these before hand-written commands)
 
-`S=~/.claude/skills/moodle-ci/scripts`
+`S=~/.codex/skills/moodle-ci/scripts`
 - `$S/mci [auto|quick|full] [plugin-dir]` — the whole run: each step where it works (host; host `-m root`;
   validate/phpdoc in the container, which has Moodle's config and dataroot; grunt with the node major
   `package.json` asks for, from nvm). A step that cannot run here is a named SKIP. Prints red steps' log
@@ -77,7 +77,7 @@ composer or phpcs**; those live on the **host** and survive container rebuilds. 
   merge conflict to max+1, check it against the `db/upgrade.php` savepoints.
 - `$S/madopt [--since 7d] [--raw [N]] [dir]` — raw vs harness calls in the transcripts (adoption ratio);
   `--raw` lists the top raw command shapes (`bash -c`/`sh -c` broken down to the inner command); work project and
-  non-Moodle calls count as `excluded`, outside the ratio. Raw -> harness table for briefs: `~/.claude/moodle-quickref.md`.
+  non-Moodle calls count as `excluded`, outside the ratio. Raw -> harness table for briefs: `~/.codex/moodle-quickref.md`.
 - `$S/mrules [plugin-dir]` — the owner's rules phpcs misses: ticket ids, suppressions, Reflection in tests,
   test class names, `#[Covers]` before 5.0 (FAIL); confirm pages, banned template classes (WARN). Exit 1 on FAIL.
   Ticket ids in UPGRADING.md, readme*, upgrade.txt, CHANGES* and thirdpartylibs.xml are skipped (MDL ids are the norm).
@@ -114,7 +114,7 @@ MPC="$HOME/.moodle-plugin-ci/bin/moodle-plugin-ci"; command -v moodle-plugin-ci 
 - `PLUGIN` — host path of the plugin (the dir whose `version.php` sets `$plugin->component`).
   Works for any Moodle version (code at repo root on 4.x/5.0, under `public/` on 5.1+).
 - `mci`/`mtest`/`mexec` find the Moodle root and the running container that mounts it
-  (`~/.claude/hooks/moodle-container.sh`, by mounts, not by name). No container: container steps
+  (`~/.codex/hooks/moodle-container.sh`, by mounts, not by name). No container: container steps
   SKIP with the reason; tell the user to start their Moodle docker environment (don't guess the
   version); host steps still run.
 

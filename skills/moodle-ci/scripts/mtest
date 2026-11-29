@@ -95,7 +95,7 @@ until [ -f "$hostroot/vendor/bin/phpunit" ] || { [ -f "$hostroot/config.php" ] &
     [ "$hostroot" = / ] && die 3 "no Moodle root (vendor/) above $plugin"
     hostroot="$(dirname "$hostroot")"
 done
-IFS=$'\t' read -r C D < <("$HOME/.claude/hooks/moodle-container.sh" "$hostroot") || die 3 "no running container mounts $hostroot; start the env"
+IFS=$'\t' read -r C D < <($(dirname "$0")/moodle-container.sh "$hostroot") || die 3 "no running container mounts $hostroot; start the env"
 adm=admin web="$D"; [ -d "$hostroot/public/admin" ] && adm=public/admin web="$D/public"
 incont() { printf '%s' "$D${1#"$hostroot"}"; }
 dx() { docker exec "$C" bash -c "cd '$D' && $1"; }
