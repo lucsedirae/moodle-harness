@@ -4,7 +4,7 @@
 # Usage: mci [auto|quick|full] [plugin-dir|file]   (default: auto in git, else quick; $PWD)
 #   auto: the steps the change's class needs (change-class on the plugin vs HEAD; T1399): none -> quick;
 #   docs, content -> codechecker, phpcs-delta, lang; ui -> + mustache; logic -> quick with PHPUnit --changed;
-#   schema -> quick + savepoints + privacy; engine, security, full (unknown) -> full. No change-class: full.
+#   schema -> quick + savepoints + privacy; security and full (unknown) -> full.
 #   quick: codechecker, phpcs-delta (when in git), phpcompat (mphpcompat), lang (mlang; WARN lines pass),
 #   apicompat (mapicompat; no UPGRADING.md is a SKIP), covers (mcovers: @covers below 5.0, #[CoversClass] from 5.0;
 #   no tests/ dir is a SKIP, mcovers --fix converts), phpunit (mtest; --changed when the plugin has uncommitted changes),
@@ -41,7 +41,7 @@ ingit=0; git -C "$plugin" rev-parse --git-dir >/dev/null 2>&1 && ingit=1
 cls="" only="" changed=""
 [ "$ingit" = 1 ] && [ -n "$(git -C "$plugin" status --porcelain -- . 2>/dev/null)" ] && changed=1
 if [ "$mode" = auto ]; then
-    CC="$(command -v change-class || echo "$HOME/agents/bin/change-class")"
+    CC="$S/change-class"
     cls="$([ -x "$CC" ] && "$CC" --repo "$plugin" | sed -n 's/^class: //p')"
     case "${cls:-missing}" in
         none) mode=quick changed="";;
@@ -51,7 +51,7 @@ if [ "$mode" = auto ]; then
         schema) mode=quick only="codechecker phpcs-delta phpcompat lang apicompat covers phpunit testchanges savepoints privacy" changed="";;
         *) mode=full;;
     esac
-    echo "mci: auto: class ${cls:-unknown (no change-class)} -> ${only:-$mode}"
+    echo "mci: auto: class ${cls:-unknown (change-class failed)} -> ${only:-$mode}"
 fi
 
 root="$plugin"

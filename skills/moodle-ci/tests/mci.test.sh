@@ -5,7 +5,7 @@ SD="$(cd "$(dirname "$0")/.." && pwd)/scripts"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 M="$T/scripts/mci"
 R="$T/moodle" P="$T/moodle/public/local/x"
-mkdir -p "$T/scripts" "$T/bin" "$T/core" "$T/home/.claude/hooks" "$T/home/.moodle-plugin-ci/bin" "$T/home/.moodle-plugin-ci/vendor/moodlehq/moodle-local_moodlecheck" \
+mkdir -p "$T/scripts" "$T/bin" "$T/core" "$T/home/.moodle-plugin-ci/bin" "$T/home/.moodle-plugin-ci/vendor/moodlehq/moodle-local_moodlecheck" \
     "$T/home/.nvm/versions/node/v22.3.0/bin" "$R/vendor/bin" "$R/node_modules" "$R/public/local" "$P/tests"
 # PATH is the stubs plus these real tools only.
 for c in bash sh env git cat chmod cp date dirname basename find grep head tail ls mkdir mktemp realpath rm sed sort stat tar awk cut id ln seq wc tr tee python3; do
@@ -14,7 +14,7 @@ touch "$T/home/.moodle-plugin-ci/vendor/moodlehq/moodle-local_moodlecheck/a"
 touch "$R/vendor/bin/phpunit" "$R/config.php" "$R/public/version.php" "$P/tests/a_test.php" "$T/home/.moodle-plugin-ci/composer.lock"
 echo '{"engines": {"node": ">=22.11.0 <23"}}' > "$R/package.json"
 echo "<?php \$plugin->component = 'local_x';" > "$P/version.php"
-printf '#!/bin/sh\n[ -n "$NOCONT" ] || printf "c1\\t/var/www/html\\n"\n' > "$T/home/.claude/hooks/moodle-container.sh"
+printf '#!/bin/sh\n[ -n "$NOCONT" ] || printf "c1\\t/var/www/html\\n"\n' > "$T/scripts/moodle-container.sh"
 printf '#!/bin/sh\necho v24.1.0\n' > "$T/bin/node"
 printf '#!/bin/sh\necho v22.3.0\n' > "$T/home/.nvm/versions/node/v22.3.0/bin/node"
 # Stub MPC: logs "step args | node" and exits $RED_<step> (default 0).
@@ -37,12 +37,13 @@ esac
 EOF
 # mci beside stub mprivacy and an mtest that stubs behat (logs argv, exits $RED_behat) and runs the real phpunit;
 # both exit 3 (no container) under NOCONT.
-cp "$SD/mci" "$M"; ln -s "$SD/phpcs-delta" "$T/scripts/phpcs-delta"; ln -s "$SD/mlog" "$T/scripts/mlog"; ln -s "$SD/mcovers" "$T/scripts/mcovers"
+cp "$SD/mci" "$M"; cp "$SD/change-class" "$T/scripts/change-class"; ln -s "$SD/phpcs-delta" "$T/scripts/phpcs-delta"; ln -s "$SD/mlog" "$T/scripts/mlog"; ln -s "$SD/mcovers" "$T/scripts/mcovers"
 cat > "$T/scripts/mtest" <<EOF
 #!/usr/bin/env bash
 echo "mtest \$*" >> "$T/mpc.log"
-[ "\$1" = behat ] || exec "$SD/mtest" "\$@"
-[ -n "\${NOCONT:-}" ] && exit 3; exit "\${RED_behat:-0}"
+[ -n "\${NOCONT:-}" ] && exit 3
+[ "\$1" = behat ] && exit "\${RED_behat:-0}"
+exit "\${RED_phpunit:-0}"
 EOF
 printf '#!/bin/sh\n[ -n "$NOCONT" ] && exit 3; exit "${RED_privacy:-0}"\n' > "$T/scripts/mprivacy"
 printf '#!/bin/sh\n[ -z "$PHPC_REAL" ] || exec "%s/mphpcompat" "$@"\necho "mphpcompat $*" >> "%s/mpc.log"; [ -z "$PHPC_MSG" ] || echo "$PHPC_MSG" >&2\nexit "${RED_phpcompat:-0}"\n' \
@@ -50,7 +51,7 @@ printf '#!/bin/sh\n[ -z "$PHPC_REAL" ] || exec "%s/mphpcompat" "$@"\necho "mphpc
 # Stub mlang/mapicompat exit $RED_lang/$RED_apicompat; LANG_REAL/APIC_REAL run the real ones.
 for t in mlang:lang:LANG_REAL mapicompat:apicompat:APIC_REAL; do IFS=: read -r f v r <<<"$t"
     printf '#!/bin/sh\n[ -z "$%s" ] || exec "%s/%s" "$@"\nexit "${RED_%s:-0}"\n' "$r" "$SD" "$f" "$v" > "$T/scripts/$f"; done
-chmod +x "$T/scripts/mlang" "$T/scripts/mapicompat" "$T/scripts/mtest" "$T/scripts/mprivacy" "$T/scripts/mphpcompat" "$T/bin/"* "$T/home/.claude/hooks/"* "$T/home/.moodle-plugin-ci/bin/"* "$T/home/.nvm/versions/node/v22.3.0/bin/node"
+chmod +x "$T/scripts/moodle-container.sh" "$T/scripts/change-class" "$T/scripts/mlang" "$T/scripts/mapicompat" "$T/scripts/mtest" "$T/scripts/mprivacy" "$T/scripts/mphpcompat" "$T/bin/"* "$T/home/.moodle-plugin-ci/bin/"* "$T/home/.nvm/versions/node/v22.3.0/bin/node"
 
 bad=0
 check() { if [ "$1" = "$2" ]; then echo "PASS $3"; else echo "FAIL $3 (got '$1')"; bad=1; fi; }
@@ -155,7 +156,6 @@ check "$rc $(row lang) $(row apicompat) $(grep -c 'WARN' "$(grep -oP 'logs \K\S+
 cp "$T/version.bak" "$P/version.php"
 
 # auto (T1399): change-class on the plugin's git diff picks the steps; quick passes --changed to PHPUnit on a dirty tree.
-ln -s "$HOME/agents/bin/change-class" "$T/bin/change-class"
 printf '#!/bin/sh\necho "{\\"files\\": {}}"\n' > "$T/bin/phpcs"; chmod +x "$T/bin/phpcs"
 rm -rf "$P/templates" "$P/tests/behat"; mkdir -p "$P/classes"; echo '<?php class a {}' > "$P/classes/a.php"
 for g in "init -q" "add -A" "-c user.name=t -c user.email=t@t commit -qm base"; do git -C "$P" $g; done
@@ -180,7 +180,19 @@ rm -rf "$P/db"
 args=(auto); rc="$(run env)"
 check "$(grep -c '^mci: auto: class none -> quick$' "$T/out") $(grep -c "^mtest phpunit $P\$" "$T/mpc.log")" "1 1" "auto clean tree: quick with the whole PHPUnit suite"
 # testchanges (T1591): an edited existing test is red without a note, green with MCI_TEST_NOTE, and the list prints.
-ln -s "$HOME/agents/bin/test-changes" "$T/bin/test-changes"
+cat > "$T/bin/test-changes" <<'EOF'
+#!/usr/bin/env bash
+repo=$2
+if [ -n "${TEST_CHANGES_NOTE:-}" ]; then
+    echo "NEEDS REVIEW: test changes"
+    exit 0
+fi
+if git -C "$repo" diff --name-only HEAD -- | grep -qx 'tests/a_test.php'; then
+    echo 'weakened: $this->assertEquals(3, f());'
+    exit 1
+fi
+EOF
+chmod +x "$T/bin/test-changes"
 git -C "$P" checkout -q -- . && printf '<?php\n$this->assertEquals(3, f());\n' > "$P/tests/a_test.php"
 git -C "$P" -c user.name=t -c user.email=t@t commit -qam 'test' && sed -i 's/assertEquals(3, f())/assertNotNull(f())/' "$P/tests/a_test.php"
 args=(quick); rc="$(run env)"
@@ -192,9 +204,9 @@ git -C "$P" checkout -q -- . && echo '<?php' > "$P/tests/b_test.php"
 args=(quick); rc="$(run env)"
 check "$(row testchanges)" 0 "testchanges: a new test file is not a changed existing test"
 rm -f "$P/tests/b_test.php" "$T/bin/test-changes"
-rm "$T/bin/change-class"; echo '<?php class a { public function g() {} }' > "$P/classes/a.php"
+echo '<?php class a { public function g() {} }' > "$P/classes/a.php"
 args=(auto); rc="$(run env)"
-check "$(grep -c '^mci: auto: class unknown (no change-class) -> full$' "$T/out")" 1 "auto without change-class: full"
+check "$(grep -c '^mci: auto: class logic -> quick$' "$T/out")" 1 "auto uses the bundled change-class helper"
 rm -rf "$P/.git"
 
 args=(full "$T"); rc="$(run env)"

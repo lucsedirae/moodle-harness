@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # moodleapp-instructions.md vs the offline docs: mirror paths, moodledev.io URLs, delegates, handler keys, Node major, mobile.py flags, delegate count, plugin loop; mutants must fail.
 set -uo pipefail
-F="${APPDOC_FILE:-$HOME/.claude/moodleapp-instructions.md}"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+F="${APPDOC_FILE:-$ROOT/moodleapp-instructions.md}"
 D="${APPDOC_DOCS:-$HOME/.moodle-devdocs}"
-MP="$HOME/.claude/skills/moodle-pluginskel/mobile.py"
-DJ="$HOME/.claude/skills/moodle-ci/reference/mobile-delegates.json"
+MP="$ROOT/skills/moodle-pluginskel/mobile.py"
+DJ="$ROOT/skills/moodle-ci/reference/mobile-delegates.json"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fail=0
 ok() { echo "ok   $1"; }
