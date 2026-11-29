@@ -4,7 +4,7 @@ set -uo pipefail
 D="$(cd "$(dirname "$0")/.." && pwd)/scripts"
 T="$(mktemp -d "${TMPDIR:-/tmp}/mmatrix-test-XXXX")"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/scripts" "$T/src/t768fix" "$T/tmp"
-cp "$D/mmatrix" "$D/mfixture" "$D/mlog" "$D/mci-workflow" "$D/mprotected" "$T/scripts/"
+cp "$D/mmatrix" "$D/mfixture" "$D/mlog" "$D/mci-workflow" "$D/mprotected" "$D/moodle-container.sh" "$T/scripts/"
 printf 'PROTECTED_PROJECTS="acme"\n' > "$T/config.env"; export HARNESS_CONFIG="$T/config.env"
 printf "<?php\n\$plugin->component = 'local_t768fix';\n\$plugin->version = 2026102000;\n\$plugin->requires = 2025100600;\n" \
     > "$T/src/t768fix/version.php"

@@ -5,28 +5,30 @@
 # without docker, `mprivacy:kept` KEPT lines and unknown-table WARN, trait methods (namespaced, unresolved), aliased
 # and core-namespaced Class::m() calls, persistent TABLE, a foreach over an own method's table-keyed array.
 set -uo pipefail
-M="$(cd "$(dirname "$0")/.." && pwd)/scripts/mprivacy"
+SD="$(cd "$(dirname "$0")/.." && pwd)/scripts"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 R="$T/moodle" P="$T/moodle/public/local/x"
-mkdir -p "$T/home/.claude/hooks" "$T/bin" "$R/vendor/bin" "$R/public/admin" "$R/public/privacy/tests/privacy" \
+mkdir -p "$T/scripts" "$T/bin" "$R/vendor/bin" "$R/public/admin" "$R/public/privacy/tests/privacy" \
     "$P/classes/privacy" "$P/lang/en" "$P/db"
 touch "$R/vendor/bin/phpunit" "$R/config.php" "$R/public/privacy/tests/privacy/provider_test.php"
 echo "<?php \$plugin->component = 'local_x';" > "$P/version.php"
 echo "<?php class provider implements null_provider { static function get_reason(): string { return 'privacy:metadata'; } }" \
     > "$P/classes/privacy/provider.php"
-printf '#!/bin/sh\n[ -n "${NOCONT:-}" ] && exit 1\nprintf "c1\\t/var/www/html\\n"\n' > "$T/home/.claude/hooks/moodle-container.sh"
+cp "$SD/mprivacy" "$T/scripts/mprivacy"; M="$T/scripts/mprivacy"
+printf '#!/bin/sh\n[ -n "${NOCONT:-}" ] && exit 1\nprintf "c1\\t/var/www/html\\n"\n' > "$T/scripts/moodle-container.sh"
+printf '#!/bin/sh\n[ -n "${STALE:-}" ] && { echo "init boom"; exit 1; }\nexit 0\n' > "$T/scripts/mtest"
 # docker stub: logs every command; --diag passes unless $STALE; init.php fails; `cat` of the junit prints $JUNIT.
 cat > "$T/bin/docker" <<'EOF'
 #!/bin/bash
-c="${*: -1}"; echo "$c" >> "$LOGF"
+c="${*: -1}"; echo "$*" >> "$LOGF"
 case "$c" in
     *util.php\ --diag*) [ -z "${STALE:-}" ];;
     *init.php*) echo "init boom"; exit 1;;
     *vendor/bin/phpunit*) echo "phpunit ran"; exit "${PRC:-0}";;
-    cat\ *) cat "$JUNIT";;
+    *) cat "$JUNIT";;
 esac
 EOF
-chmod +x "$T/bin/"* "$T/home/.claude/hooks/moodle-container.sh"
+chmod +x "$T/bin/"* "$T/scripts/mprivacy" "$T/scripts/moodle-container.sh" "$T/scripts/mtest"
 junit() {
     { echo '<testsuites><testsuite name="x">'
       for t in "$@"; do
