@@ -41,6 +41,7 @@ cp "$SD/mci" "$M"; cp "$SD/change-class" "$T/scripts/change-class"; ln -s "$SD/p
 cat > "$T/scripts/mtest" <<EOF
 #!/usr/bin/env bash
 echo "mtest \$*" >> "$T/mpc.log"
+echo "mtest \$*"
 [ -n "\${NOCONT:-}" ] && exit 3
 [ "\$1" = behat ] && exit "\${RED_behat:-0}"
 exit "\${RED_phpunit:-0}"
@@ -114,9 +115,14 @@ args=(quick); rc="$(run env)"
 check "$rc" 0 "quick: green exits 0"
 check "$(awk '$1 ~ /^(codechecker|phpcs-delta|phpcompat|lang|apicompat|covers|phpunit)$/' "$T/out" | wc -l) $(grep -c '^phpmd\|^grunt\|^privacy\|^behat' "$T/out")" "7 0" "quick: only the 7 quick steps"
 check "$(grep '^covers' "$T/out" | grep -c 'SKIP .*no \$plugin->requires')" 1 "covers: no requires is a named SKIP (mcovers rc 3)"
+check "$(grep -c '^== phpunit: running$' "$T/out") $(grep -Ec '^== phpunit: ok \([0-9]+s\)$' "$T/out")" "1 1" "quick: phpunit has compact lifecycle output"
+
+args=(--verbose quick); rc="$(run env)"
+check "$rc $(grep -c "^mtest phpunit $P$" "$T/out") $(grep -c "^mtest phpunit $P$" "$T/mpc.log")" "0 1 1" "verbose: phpunit output is streamed and logged"
 
 args=(quick); rc="$(run env RED_phpcompat=3 PHPC_MSG='mphpcompat: SKIP: composer not found')"
 check "$rc $(row phpcompat) $(grep '^phpcompat' "$T/out" | grep -c 'composer not found')" "0 SKIP 1" "phpcompat rc 3: named SKIP"
+check "$(grep -Ec '^== phpcompat: skip \([0-9]+s\)$' "$T/out")" 1 "quick: phpcompat skip has compact lifecycle output"
 
 args=(quick); rc="$(run env PHPC_REAL=1)"
 check "$rc $(row phpcompat) $(grep '^phpcompat' "$T/out" | grep -c 'requires.*--php X.Y')" "0 SKIP 1" "real mphpcompat, no requires: rc 3 named SKIP"
