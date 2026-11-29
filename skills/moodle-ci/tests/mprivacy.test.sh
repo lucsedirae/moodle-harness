@@ -16,18 +16,19 @@ echo "<?php class provider implements null_provider { static function get_reason
     > "$P/classes/privacy/provider.php"
 cp "$SD/mprivacy" "$T/scripts/mprivacy"; M="$T/scripts/mprivacy"
 printf '#!/bin/sh\n[ -n "${NOCONT:-}" ] && exit 1\nprintf "c1\\t/var/www/html\\n"\n' > "$T/scripts/moodle-container.sh"
+printf '#!/bin/sh\n[ -n "${STALE:-}" ] && { echo "init boom"; exit 1; }\nexit 0\n' > "$T/scripts/mtest"
 # docker stub: logs every command; --diag passes unless $STALE; init.php fails; `cat` of the junit prints $JUNIT.
 cat > "$T/bin/docker" <<'EOF'
 #!/bin/bash
-c="${*: -1}"; echo "$c" >> "$LOGF"
+c="${*: -1}"; echo "$*" >> "$LOGF"
 case "$c" in
     *util.php\ --diag*) [ -z "${STALE:-}" ];;
     *init.php*) echo "init boom"; exit 1;;
     *vendor/bin/phpunit*) echo "phpunit ran"; exit "${PRC:-0}";;
-    cat\ *) cat "$JUNIT";;
+    *) cat "$JUNIT";;
 esac
 EOF
-chmod +x "$T/bin/"* "$T/scripts/mprivacy" "$T/scripts/moodle-container.sh"
+chmod +x "$T/bin/"* "$T/scripts/mprivacy" "$T/scripts/moodle-container.sh" "$T/scripts/mtest"
 junit() {
     { echo '<testsuites><testsuite name="x">'
       for t in "$@"; do
