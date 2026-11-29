@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the Moodle CI steps for one plugin, each where it works (host, host -m root, container,
 # engines node).
-# Usage: mci [auto|quick|full] [plugin-dir|file]   (default: auto in git, else quick; $PWD)
+# Usage: mci [--verbose] [auto|quick|full] [plugin-dir|file]   (default: auto in git, else quick; $PWD)
 #   auto: the steps the change's class needs (change-class on the plugin vs HEAD; T1399): none -> quick;
 #   docs, content -> codechecker, phpcs-delta, lang; ui -> + mustache; logic -> quick with PHPUnit --changed;
 #   schema -> quick + savepoints + privacy; security and full (unknown) -> full.
@@ -23,11 +23,13 @@ S="$(dirname "$(realpath "$0")")"
 . "$S/mlog"
 die() { echo "mci: $2" >&2; exit "$1"; }
 
+verbose=0
+[ "${1:-}" = --verbose ] && { verbose=1; shift; }
 mode=""
 case "${1:-}" in
     auto|quick|full) mode="$1"; shift;;
     -h|--help) sed -n '2,/^# Exit/s/^# \{0,1\}//p' "$0"; exit 0;;
-    -*) die 2 "usage: mci [auto|quick|full] [plugin-dir]";;
+    -*) die 2 "usage: mci [--verbose] [auto|quick|full] [plugin-dir]";;
 esac
 target="$(realpath -m "${1:-$PWD}")"
 [ -e "$target" ] || die 2 "no such path: $target"
@@ -171,16 +173,23 @@ for s in "${STEPS[@]}"; do
     elif [ "$mode" = quick ] && [ "$smode" = full ]; then continue; fi
     why_skip "$name" "$place"
     t0=$(date +%s) rc=SKIP
+    echo "== $name: running"
     if [ -z "$reason" ]; then
-        run_step "$name" "$place" >"$L.$name" 2>&1; rc=$?
+        if [ "$verbose" = 1 ]; then
+            run_step "$name" "$place" > >(tee "$L.$name") 2>&1; rc=$?
+        else
+            run_step "$name" "$place" >"$L.$name" 2>&1; rc=$?
+        fi
         if [[ "$place" =~ ^(mtest|mpriv|mphpc|mlang|mapicmp|mcov)$ ]] && [ "$rc" = 3 ]; then rc=SKIP reason="$(tail -1 "$L.$name")"; fi
     fi
+    sec="$(( $(date +%s) - t0 ))"
     case "$rc" in
-        SKIP) skip=$((skip + 1));;
-        0) ok=$((ok + 1)); [ "$name" = testchanges ] && grep -q '^NEEDS REVIEW' "$L.$name" && cat "$L.$name";;
-        *) red=$((red + 1)); echo "== $name rc=$rc: last lines of $L.$name"; tail -n 30 "$L.$name";;
+        SKIP) skip=$((skip + 1)); outcome=skip;;
+        0) ok=$((ok + 1)); outcome=ok; [ "$name" = testchanges ] && grep -q '^NEEDS REVIEW' "$L.$name" && cat "$L.$name";;
+        *) red=$((red + 1)); outcome=red; echo "== $name rc=$rc: last lines of $L.$name"; tail -n 30 "$L.$name";;
     esac
-    rows+=("$(printf '%-12s %-5s %4s  %s' "$name" "$rc" "$(( $(date +%s) - t0 ))" "$reason")")
+    echo "== $name: $outcome (${sec}s)"
+    rows+=("$(printf '%-12s %-5s %4s  %s' "$name" "$rc" "$sec" "$reason")")
 done
 
 { printf '%-12s %-5s %4s  %s\n' step rc sec note

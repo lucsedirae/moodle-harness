@@ -41,6 +41,7 @@ cp "$SD/mci" "$M"; cp "$SD/change-class" "$T/scripts/change-class"; ln -s "$SD/p
 cat > "$T/scripts/mtest" <<EOF
 #!/usr/bin/env bash
 echo "mtest \$*" >> "$T/mpc.log"
+echo "mtest \$*"
 [ -n "\${NOCONT:-}" ] && exit 3
 [ "\$1" = behat ] && exit "\${RED_behat:-0}"
 exit "\${RED_phpunit:-0}"
@@ -87,6 +88,12 @@ check "$(row phpdoc) $(grep -c ' phpdoc ' "$T/docker.log")" "1 0" "partial moodl
 check "$(grep -c '^push' "$T/docker.log")" 0 "stamp matches composer.lock: no push"
 check "$([ -e "$R/public/local/moodlecheck" ] && echo left || echo gone)" gone "partial moodlecheck copy removed"
 
+chmod 000 "$T/home/.moodle-plugin-ci/vendor/moodlehq/moodle-local_moodlecheck/a"
+args=(--verbose full); rc="$(run env STAMP="$(stat -c %Y "$T/home/.moodle-plugin-ci/composer.lock")")"
+chmod 644 "$T/home/.moodle-plugin-ci/vendor/moodlehq/moodle-local_moodlecheck/a"
+check "$(row phpdoc) $(grep -c ' phpdoc ' "$T/docker.log")" "1 0" "verbose partial moodlecheck copy: phpdoc red, MPC not run"
+check "$([ -e "$R/public/local/moodlecheck" ] && echo left || echo gone)" gone "verbose partial moodlecheck copy removed"
+
 mv "$T/home/.moodle-plugin-ci/composer.lock" "$T/lock"
 args=(full); rc="$(run env)"
 mv "$T/lock" "$T/home/.moodle-plugin-ci/composer.lock"
@@ -114,9 +121,21 @@ args=(quick); rc="$(run env)"
 check "$rc" 0 "quick: green exits 0"
 check "$(awk '$1 ~ /^(codechecker|phpcs-delta|phpcompat|lang|apicompat|covers|phpunit)$/' "$T/out" | wc -l) $(grep -c '^phpmd\|^grunt\|^privacy\|^behat' "$T/out")" "7 0" "quick: only the 7 quick steps"
 check "$(grep '^covers' "$T/out" | grep -c 'SKIP .*no \$plugin->requires')" 1 "covers: no requires is a named SKIP (mcovers rc 3)"
+check "$(grep -c '^== phpunit: running$' "$T/out") $(grep -Ec '^== phpunit: ok \([0-9]+s\)$' "$T/out")" "1 1" "quick: phpunit has compact lifecycle output"
+
+args=(--verbose quick); rc="$(run env)"
+vlog="$(grep -oP 'logs \K\S+' "$T/out")"
+check "$rc $(grep -c "^mtest phpunit $P$" "$T/out") $(grep -c "^mtest phpunit $P$" "$vlog.phpunit")" "0 1 1" "verbose: phpunit output is streamed and logged"
+
+args=(--verbose quick); rc="$(run env RED_phpunit=1)"
+check "$rc $(grep -c "^mtest phpunit $P$" "$T/out") $(grep -c '^== phpunit rc=1: last lines' "$T/out") $(grep -Ec '^== phpunit: red \([0-9]+s\)$' "$T/out")" "1 2 1 1" "verbose: phpunit failure is streamed, tailed, and red"
+
+args=(quick); rc="$(run env NOCONT=1)"
+check "$rc $(row phpcs-delta) $(grep -c '^phpcs-delta ' "$T/mpc.log") $(grep -Ec '^== phpcs-delta: skip \([0-9]+s\)$' "$T/out")" "0 SKIP 0 1" "quick: preflight phpcs-delta skip does not run the step"
 
 args=(quick); rc="$(run env RED_phpcompat=3 PHPC_MSG='mphpcompat: SKIP: composer not found')"
 check "$rc $(row phpcompat) $(grep '^phpcompat' "$T/out" | grep -c 'composer not found')" "0 SKIP 1" "phpcompat rc 3: named SKIP"
+check "$(grep -Ec '^== phpcompat: skip \([0-9]+s\)$' "$T/out")" 1 "quick: phpcompat skip has compact lifecycle output"
 
 args=(quick); rc="$(run env PHPC_REAL=1)"
 check "$rc $(row phpcompat) $(grep '^phpcompat' "$T/out" | grep -c 'requires.*--php X.Y')" "0 SKIP 1" "real mphpcompat, no requires: rc 3 named SKIP"
