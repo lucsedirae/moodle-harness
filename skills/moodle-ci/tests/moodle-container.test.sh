@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # moodle-container.sh against fixture 4.5 / 5.2 / 5.3 layouts and a fake docker on PATH.
 set -uo pipefail
-S="$(cd "$(dirname "$0")/../../.." && pwd)/hooks/moodle-container.sh"
+S="$(cd "$(dirname "$0")/.." && pwd)/scripts/moodle-container.sh"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
 

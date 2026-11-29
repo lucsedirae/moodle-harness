@@ -3,7 +3,7 @@
 set -euo pipefail
 
 case "${1:-}" in
-    -h|--help) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 0;;
+    -h|--help) echo "usage: moodle-container.sh [host-path-inside-moodle]"; exit 0;;
     -*) echo "usage: moodle-container.sh [host-path-inside-moodle]" >&2; exit 2;;
 esac
 path="${1:-$PWD}"
